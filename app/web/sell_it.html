@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; object-src 'none'; base-uri 'self'">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sell It · DPD Studio</title>
+<!-- SELL IT (15 Nov 2026): photos in, buyers out. The user's idea: make selling things (first: his late dad's golf clubs) easy.
+     1 Photos → 2 Items (AI reads the photos) → 3 Fair price (sold prices, not asking prices) → 4 Listings for each site → 5 Buyers (scam
+     filter, drafted replies, hand-over of the serious one). Nothing is posted or sent from this page: listings are copied into the site
+     (by the user, or by Claude in the browser with the user's OK), and every reply is the user's to send.
+     Storage: the sell folder/<project>/ through /dpd/sell/* when the backend has it, else this browser's IndexedDB (never localStorage). -->
+<style>
+:root{--bg:var(--t-bg,#0b0a10);--tile:var(--t-panel,#15121c);--tile2:var(--t-card,#1d1926);--edge:var(--t-line,#2c2738);--ink:var(--t-ink,#ece8f4);--dim:var(--t-dim,#8d86a0);--cyan:#38e1ff;--pink:#ff3fa4;--gold:#e8b64c;--lime:#9dff5c;--red:#ff5b5b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--cyan)}
+.dim{color:var(--dim)}
+.mono{font-family:"JetBrains Mono",Consolas,monospace}
+#bar{position:fixed;left:0;right:0;top:0;height:54px;display:flex;align-items:center;gap:10px;padding:0 14px;background:linear-gradient(180deg,var(--t-panel,#17141f),var(--t-panel,#100e15));border-bottom:1px solid var(--edge);z-index:50}
+#bar .logo{font:800 22px/1 "Segoe UI";letter-spacing:.04em;background:linear-gradient(90deg,var(--cyan),var(--pink) 60%,var(--gold));-webkit-background-clip:text;color:transparent}
+#bar .logo small{display:block;font:600 9px "Segoe UI";letter-spacing:.3em;color:var(--dim);-webkit-text-fill-color:var(--dim)}
+#tools{display:flex;gap:8px;align-items:center}
+.sp{flex:1}
+.pill{height:34px;padding:0 14px;border-radius:9px;border:1px solid var(--edge);background:var(--tile2);cursor:pointer;white-space:nowrap}
+.pill:hover{border-color:var(--gold)}
+.pill.go{border-color:var(--gold);color:var(--gold)}
+.pill.sm{height:28px;padding:0 10px;font-size:13px}
+.pill.warn{border-color:var(--red);color:#ff8a8a}
+.pill:disabled{opacity:.4;cursor:default;border-color:var(--edge)}
+select,input[type=text],input[type=number],textarea{border-radius:8px;border:1px solid var(--edge);background:var(--t-panel,#100e15);padding:6px 10px}
+input[type=text],input[type=number],select{height:34px}
+textarea{width:100%;resize:vertical;line-height:1.4}
+#saved{font-size:12px;color:var(--dim);min-width:120px;text-align:right}
+#canvas{position:absolute;left:0;right:0;top:54px;bottom:0;overflow:auto;background:radial-gradient(circle at 1px 1px,var(--t-card,#1d1a25) 1px,transparent 1.5px) 0 0/16px 16px}
+#world{position:relative;width:1460px;padding:20px;display:grid;grid-template-columns:700px 700px;gap:20px;align-items:start}
+.panel{background:var(--tile);border:1px solid var(--edge);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);overflow:hidden}
+.panel.wide{grid-column:1 / span 2}
+.panel>header{min-height:38px;display:flex;align-items:center;gap:10px;padding:4px 14px;background:var(--tile2);border-bottom:1px solid var(--edge);font:800 12px "Segoe UI";letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.panel>header b{color:var(--ink)}
+.panel>header .n{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:var(--t-panel,#111);font-size:12px;letter-spacing:0}
+.panel>header .sp{flex:1}
+.panel>header .pill{text-transform:none;letter-spacing:0;font-weight:600;color:var(--ink)}
+.body{padding:14px 16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.note{font-size:13px;color:var(--dim);margin-top:8px}
+.warnbox{padding:10px 12px;border-radius:9px;border:1px solid var(--gold);color:var(--gold);background:rgba(232,182,76,.06);margin-top:10px;font-size:14px}
+/* photos */
+#drop{border:2px dashed var(--edge);border-radius:12px;padding:18px;text-align:center;color:var(--dim);cursor:pointer}
+#drop.over{border-color:var(--gold);color:var(--gold);background:rgba(232,182,76,.05)}
+#thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:12px;max-height:420px;overflow:auto}
+.th{position:relative;aspect-ratio:1;border-radius:9px;overflow:hidden;border:2px solid transparent;background:#000;cursor:pointer}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th.on{border-color:var(--gold);box-shadow:0 0 10px rgba(232,182,76,.4)}
+.th .tag{position:absolute;left:4px;bottom:4px;right:4px;font-size:10px;padding:1px 5px;border-radius:5px;background:rgba(0,0,0,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th .x{position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.7);cursor:pointer;display:none;font-size:11px}
+.th:hover .x{display:block}
+/* items */
+#items{display:flex;flex-direction:column;gap:8px;max-height:640px;overflow:auto}
+.it{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;padding:8px;border-radius:10px;border:1.5px solid var(--edge);background:var(--tile2);cursor:pointer}
+.it.on{border-color:var(--gold)}
+.it img{width:64px;height:64px;border-radius:7px;object-fit:cover;background:#000}
+.it b{display:block}
+.it .pr{font:800 18px "JetBrains Mono",Consolas,monospace;color:var(--gold);text-align:right}
+.chip{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.05em;padding:2px 7px;border-radius:6px;background:var(--t-line,#2a2535);color:var(--dim);margin-right:4px}
+.chip.listed{background:var(--t-line,#1f2f3a);color:var(--cyan)}.chip.sold{background:var(--t-line,#1f3a29);color:var(--lime)}.chip.pending{background:var(--t-line,#3a3320);color:var(--gold)}
+.form{display:grid;grid-template-columns:150px 1fr;gap:8px 12px;align-items:center}
+.form label{color:var(--dim);font-size:13px}
+.form input[type=text],.form select{width:100%}
+.strip{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.strip img{width:72px;height:72px;object-fit:cover;border-radius:8px;cursor:pointer;border:2px solid transparent}
+.strip img:hover{border-color:var(--red)}
+/* price */
+.links{display:flex;gap:6px;flex-wrap:wrap}
+.comps{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+.comps td,.comps th{padding:5px 6px;border-bottom:1px solid var(--edge);text-align:left}
+.comps th{color:var(--dim);font-weight:600;font-size:12px}
+.comps input{width:100%;height:28px}
+.stat{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.stat div{padding:10px 12px;border-radius:10px;background:var(--tile2);border:1.5px solid var(--edge)}
+.stat div.main{border-color:var(--gold)}
+.stat small{display:block;color:var(--dim);font-size:12px}
+.stat .v{font:800 24px "JetBrains Mono",Consolas,monospace}
+.stat input{width:100%;height:30px;font:800 20px "JetBrains Mono",Consolas,monospace;background:transparent;border:0;padding:0;color:var(--ink)}
+/* listing */
+.seg{display:inline-flex;border:1px solid var(--edge);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:var(--tile2);padding:6px 12px;cursor:pointer}
+.seg button.on{background:var(--gold);color:var(--t-panel,#111);font-weight:700}
+.cnt{font-size:12px;color:var(--dim)}
+.cnt.over{color:var(--red);font-weight:700}
+.check{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-size:14px}
+.check label{display:flex;gap:8px;align-items:flex-start}
+/* buyers */
+.bl{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
+.bu{display:grid;grid-template-columns:1fr auto;gap:6px;padding:8px 10px;border-radius:9px;border:1.5px solid var(--edge);background:var(--tile2);cursor:pointer}
+.bu.on{border-color:var(--gold)}
+.flag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;margin:2px 4px 0 0}
+.flag.bad{background:var(--t-line,#3a2026);color:#ff8a8a}.flag.meh{background:var(--t-line,#3a3320);color:var(--gold)}.flag.good{background:var(--t-line,#1f3a29);color:var(--lime)}
+.msgs{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto;padding:8px;border-radius:9px;background:var(--t-panel,#100e15);border:1px solid var(--edge)}
+.m{max-width:80%;padding:6px 10px;border-radius:10px;font-size:14px;white-space:pre-wrap}
+.m.them{background:var(--t-card,#262133);align-self:flex-start}
+.m.me{background:var(--t-line,#3a3320);align-self:flex-end}
+.hand{padding:12px;border-radius:10px;border:2px solid var(--lime);background:rgba(157,255,92,.06);margin-top:10px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:10px 18px;border-radius:10px;background:var(--t-card,#1d1926);border:1px solid var(--gold);opacity:0;transition:opacity .25s;z-index:60;pointer-events:none;max-width:70vw}
+.empty{color:var(--dim);padding:20px;text-align:center}
+.busy{opacity:.6;pointer-events:none}
+</style>
+<script src="dpd_theme.jslib?v=23"></script>
+</head>
+<body>
+<div id="bar">
+  <div class="logo">SELL IT<small>PHOTOS IN · BUYERS OUT</small></div>
+  <a class="pill" href="find_it.html" title="Find It: say what you're looking for, and get told when it's out there" style="text-decoration:none;display:flex;align-items:center;color:inherit">🔎 Find It</a>
+  <div id="tools">
+    <select id="proj" title="Which sale"></select>
+    <button class="pill" id="b-new" data-tile="new" title="Start another sale">＋ New sale</button>
+    <button class="pill" id="b-away" data-tile="away" title="Put this sale away: it leaves the list but nothing is deleted. Bring it back from the list.">🗄 Put away</button>
+    <button class="pill" id="b-export" data-tile="export" title="Save the whole sale (items, prices, listings, buyers) as a file">⇩ Export</button>
+    <button class="pill" id="b-import" data-tile="import" title="Open a sale saved with Export">⇧ Import</button>
+    <button class="pill" id="b-help" data-tile="help" title="How Sell It works">? How it works</button>
+  </div>
+  <span id="tilectl"></span>
+  <span class="sp"></span>
+  <span id="saved"></span>
+</div>
+<div id="canvas"><div id="world">
+
+  <section class="panel wide" id="p-help" style="display:none"><header><b>How Sell It works</b><span class="sp"></span><button class="pill sm" data-close="p-help">✕</button></header><div class="body">
+    <div class="row" style="align-items:flex-start;gap:24px">
+      <div style="flex:1"><b>1 · Photos.</b> Drop in every photo. Click photos to pick them, then make them one item (a putter, a driver, the whole set, the bag). Or press ✨ <b>Sort with AI</b> and it groups and names them for you.</div>
+      <div style="flex:1"><b>2 · Items.</b> Check the brand, model and condition. Grips, scratches and head covers all change the price.</div>
+      <div style="flex:1"><b>3 · Fair price.</b> Look up what the same club <i>sold</i> for (not what people are asking), add a few, and it works out a fair price, a starting price with room to haggle, a quick-sale price and your lowest.</div>
+      <div style="flex:1"><b>4 · Listings.</b> One click writes the title and description for each site, within its limits. Copy them in, or ask Claude to fill the form in the browser. Nothing posts without you.</div>
+      <div style="flex:1"><b>5 · Buyers.</b> Paste each message in. Scams get flagged, lowballers get a polite counter, and the serious buyer is handed to you with a summary. You send every reply.</div>
+    </div>
+    <div class="warnbox">Safe selling: meet somewhere public (many police stations have a "safe exchange" spot), take cash, and count it there. Never accept a cheque, a "Zelle business upgrade", shipping to someone you haven't met, or a request for a code sent to your phone.</div>
+  </div></section>
+
+  <section class="panel" id="p-photos"><header><span class="n">1</span><b>Photos</b><span class="sp"></span>
+    <button class="pill sm" id="b-ai" title="The AI looks at the photos, groups them into items and names each one">✨ Sort with AI</button>
+    <button class="pill sm go" id="b-mkitem" title="Make the picked photos one item">＋ Make an item</button></header><div class="body">
+    <div id="drop">Drop photos here, or click to pick them<br><small>Several angles of each club help: the head, the sole, the face, the shaft label and the grip.</small></div>
+    <input type="file" id="file" accept="image/*" multiple hidden>
+    <div id="thumbs"></div>
+    <div class="note" id="ai-note"></div>
+  </div></section>
+
+  <section class="panel" id="p-items"><header><span class="n">2</span><b>Items</b><span class="sp"></span><span id="total" class="mono" style="color:var(--gold);letter-spacing:0;font-size:14px"></span></header><div class="body">
+    <div id="items"></div>
+  </div></section>
+
+  <section class="panel" id="p-item"><header><span class="n">2</span><b>This item</b><span class="sp"></span><button class="pill sm warn" id="b-del" title="Remove this item (its photos stay)">Remove item</button></header><div class="body" id="item-body"></div></section>
+
+  <section class="panel" id="p-price"><header><span class="n">3</span><b>Fair price</b><span class="sp"></span><button class="pill sm" id="b-aiprice" title="An AI guess from what it knows. Always check it against real sold prices.">✨ AI guess</button></header><div class="body" id="price-body"></div></section>
+
+  <section class="panel wide" id="p-list"><header><span class="n">4</span><b>Listings</b><span class="sp"></span><span class="seg" id="sites"></span></header><div class="body" id="list-body"></div></section>
+
+  <section class="panel wide" id="p-buyers"><header><span class="n">5</span><b>Buyers</b><span class="sp"></span><button class="pill sm go" id="b-addbuyer">＋ A new message</button></header><div class="body" id="buy-body"></div></section>
+
+  <section class="panel wide" id="p-set"><header><b>About you (goes into the listings)</b></header><div class="body">
+    <div class="form">
+      <label for="s-area">Your area</label><input type="text" id="s-area" placeholder="The town or neighbourhood buyers will see, e.g. Henderson, NV">
+      <label for="s-meet">Where you'll meet</label><input type="text" id="s-meet" placeholder="e.g. the safe exchange spot at the police station on Water St">
+      <label for="s-pay">Payment you take</label><input type="text" id="s-pay" value="Cash in person">
+      <label for="s-contact">Contact email</label><input type="text" id="s-contact" value="" title="The studio email, so buyers never see your own">
+    </div>
+    <div class="note">Your phone number never goes in a listing; the sites' own messages and the studio email do the talking.</div>
+  </div></section>
+</div></div>
+<input type="file" id="importfile" accept=".json,application/json" hidden>
+<div id="toast"></div>
+<script src="dpd_zoompan.jslib?v=t1"></script>
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const toast = t => { const e = $("#toast"); e.textContent = t; e.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.opacity = 0, 4200); };
+const uid = () => Math.random().toString(36).slice(2, 10);
+const r5 = v => Math.max(5, Math.round(v / 5) * 5);
+const money = v => v == null || v === "" || isNaN(v) ? "—" : "$" + Math.round(+v);
+const CHAT = location.origin + "/ai";
+
+// ------------------------------------------------------------------ the catalogue
+const KINDS = ["Full set", "Driver", "Fairway wood", "Hybrid", "Iron set", "Single iron", "Wedge", "Putter", "Bag", "Push cart", "Head covers / accessories", "Other"];
+const CONDS = [["Like new", "Barely used, no real marks", 1.0], ["Very good", "Light marks from normal play", .9], ["Good", "Used: scratches, sky marks or worn grips", .78], ["Fair", "Well used: dents, chips, grips need replacing", .6], ["Worn", "Heavy wear, for parts or a project", .4]];
+const SITES = {
+  facebook: {name: "Facebook Marketplace", title: 100, cat: "Sporting Goods › Golf", cond: {"Like new": "Used – Like new", "Very good": "Used – Good", "Good": "Used – Good", "Fair": "Used – Fair", "Worn": "Used – Fair"}, url: "https://www.facebook.com/marketplace/create/item",
+    check: ["Photos: the first one is the cover, so use the clearest one", "Title, price, category, condition", "Description (paste)", "Location: your area, not your street", "Hide from friends if you like (in More options)", "Delivery: local pickup only"]},
+  craigslist: {name: "Craigslist", title: 70, cat: "for sale › sporting goods – by owner", cond: {"Like new": "like new", "Very good": "excellent", "Good": "good", "Fair": "fair", "Worn": "salvage"}, url: "https://post.craigslist.org/",
+    check: ["Posting title, price, city or neighbourhood, ZIP", "Description (paste)", "Condition, make / manufacturer, model name", "Email: the studio email; choose \"CL mail relay\" so it stays private", "Leave \"show my phone number\" off", "Photos (up to 24)", "Craigslist emails a link to publish: open it from the studio inbox"]},
+  ebay: {name: "eBay", title: 80, cat: "Sporting Goods › Golf › Golf Clubs", cond: {"Like new": "Pre-owned – Excellent", "Very good": "Pre-owned – Very good", "Good": "Pre-owned – Good", "Fair": "Pre-owned – Fair", "Worn": "For parts or not working"}, url: "https://www.ebay.com/sl/sell",
+    check: ["eBay suggests the item from the title: pick the exact model if it finds it", "Item specifics: Brand, Model, Club Type, Dexterity, Shaft Material, Flex, Loft", "Condition and condition notes", "Price: Buy It Now at the starting price, with Best Offer on and auto-decline below your lowest", "Shipping: a golf club box, or local pickup only", "eBay handles payment, so no payment scams"]},
+  offerup: {name: "OfferUp", title: 50, cat: "Sports & Outdoors › Golf", cond: {"Like new": "Open box / Like new", "Very good": "Used (normal wear)", "Good": "Used (normal wear)", "Fair": "For parts / Used", "Worn": "For parts"}, url: "https://offerup.com/sell/",
+    check: ["Photos", "Title, category, condition", "Description (paste)", "Price, and \"firm\" off so offers come in", "Local pickup, at a public spot"]},
+};
+
+// ------------------------------------------------------------------ storage: the backend's disk routes, else IndexedDB
+let SERVER = false, P = null, NAMES = [];
+const idb = (() => { let dbp; const open = () => dbp ||= new Promise((ok, no) => { const r = indexedDB.open("dpd_sell", 1); r.onupgradeneeded = () => { r.result.createObjectStore("proj"); r.result.createObjectStore("photos"); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const tx = async (st, mode, fn) => { const db = await open(); return new Promise((ok, no) => { const t = db.transaction(st, mode), s = t.objectStore(st), r = fn(s); t.oncomplete = () => ok(r?.result); t.onerror = () => no(t.error); }); };
+  return { get: (st, k) => tx(st, "readonly", s => s.get(k)), put: (st, k, v) => tx(st, "readwrite", s => s.put(v, k)), del: (st, k) => tx(st, "readwrite", s => s.delete(k)), keys: st => tx(st, "readonly", s => s.getAllKeys()) }; })();
+const clean = n => String(n || "").replace(/[^\w .-]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);   // the backend's rule for folder names
+const blankProject = name => ({name: clean(name), items: [], photos: [], set: {area: "", meet: "", pay: "Cash in person", contact: ""}, site: "facebook", sel: null, created: Date.now()});
+async function listProjects() {
+  try { const r = await fetch("/dpd/sell/list"); if (r.ok) { const j = await r.json(); SERVER = true; return (j.projects || []).map(x => x.project || x.name || x); } } catch {}
+  SERVER = false; return (await idb.keys("proj")) || [];
+}
+async function loadProject(name) {
+  if (SERVER) { try { const r = await fetch("/dpd/sell/load?project=" + encodeURIComponent(name)); if (r.ok) { const j = await r.json(); return j.data || j; } } catch {} }
+  return await idb.get("proj", name);
+}
+let saveT = 0;
+function save() { if (!P) return; $("#saved").textContent = "saving…"; clearTimeout(saveT); saveT = setTimeout(saveNow, 700); }
+async function saveNow() { if (!P) return;
+  const data = JSON.parse(JSON.stringify(P));
+  try {
+    if (SERVER) { const r = await fetch("/dpd/sell/save", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({project: P.name, data})}); if (!r.ok) throw new Error(r.status); }
+    else await idb.put("proj", P.name, data);
+    $("#saved").textContent = "✓ saved " + (SERVER ? "to the sell folder" : "in this browser");
+  } catch (e) { $("#saved").textContent = "⚠ not saved"; toast("Couldn't save: " + e.message); }
+}
+// photos: in server mode they live on disk; otherwise as blobs in IndexedDB (object URLs made on load)
+const urls = {};
+async function photoUrl(ph) { if (ph.url) return ph.url; if (urls[ph.id]) return urls[ph.id]; const b = await idb.get("photos", ph.id); return urls[ph.id] = b ? URL.createObjectURL(b) : ""; }
+function phUrl(id) { const ph = P.photos.find(p => p.id === id); return ph ? (ph.url || urls[id] || "") : ""; }
+async function addFiles(files) {
+  files = [...files].filter(f => f.type.startsWith("image/")); if (!files.length) return;
+  $("#drop").textContent = `Adding ${files.length} photo${files.length > 1 ? "s" : ""}…`;
+  for (const f of files) {
+    const id = uid(), ph = {id, name: f.name};
+    if (SERVER) { try { const fd = new FormData(); fd.append("project", P.name); fd.append("file", f, id + "_" + f.name); const r = await fetch("/dpd/sell/upload", {method: "POST", body: fd}); if (!r.ok) throw 0; const j = await r.json(); ph.url = j.url; ph.disk = j.name; } catch { SERVER = false; } }
+    if (!ph.url) { await idb.put("photos", id, f); urls[id] = URL.createObjectURL(f); }
+    P.photos.push(ph);
+  }
+  $("#drop").innerHTML = "Drop photos here, or click to pick them<br><small>Several angles of each club help: the head, the sole, the face, the shaft label and the grip.</small>";
+  const added = P.photos.slice(-files.length).map(p => p.id);
+  undoStep(`add ${files.length} photos`, () => { P.photos = P.photos.filter(p => !added.includes(p.id)); }, () => {});
+  save(); drawPhotos(); toast(`${files.length} photo${files.length > 1 ? "s" : ""} added. Pick the ones of one club, then ＋ Make an item, or try ✨ Sort with AI.`);
+}
+
+// ------------------------------------------------------------------ undo for the page's own steps (fields are covered by dpd_undo)
+function undoStep(label, undo, redo) {
+  const snap = JSON.stringify(P);
+  // the step itself has already happened; we keep a snapshot from before it, rebuilt here from the undo function
+  const after = JSON.stringify(P); undo(); const before = JSON.stringify(P); P = JSON.parse(after);
+  window.DPDUndo?.push({label, undo() { P = JSON.parse(before); save(); drawAll(); }, redo() { P = JSON.parse(after); save(); drawAll(); }});
+}
+function snapStep(label, fn) { const before = JSON.stringify(P); fn(); const after = JSON.stringify(P);
+  window.DPDUndo?.push({label, undo() { P = JSON.parse(before); save(); drawAll(); }, redo() { P = JSON.parse(after); save(); drawAll(); }}); save(); drawAll(); }
+
+// ------------------------------------------------------------------ 1 photos
+let picked = new Set();
+function usedBy(id) { return P.items.find(it => it.photos.includes(id)); }
+async function drawPhotos() {
+  const box = $("#thumbs");
+  if (!P.photos.length) { box.innerHTML = ""; return; }
+  for (const ph of P.photos) await photoUrl(ph);
+  box.innerHTML = P.photos.map(ph => { const it = usedBy(ph.id);
+    return `<div class="th${picked.has(ph.id) ? " on" : ""}" data-ph="${ph.id}" title="${esc(ph.name)}"><img src="${esc(phUrl(ph.id))}" loading="lazy">${it ? `<span class="tag">${esc(itemName(it))}</span>` : ""}<button class="x" data-rm="${ph.id}" title="Remove this photo">✕</button></div>`; }).join("");
+}
+$("#thumbs").onclick = e => {
+  const rm = e.target.closest("[data-rm]"); if (rm) { const id = rm.dataset.rm; snapStep("remove a photo", () => { P.photos = P.photos.filter(p => p.id !== id); P.items.forEach(it => it.photos = it.photos.filter(x => x !== id)); }); return; }
+  const t = e.target.closest("[data-ph]"); if (!t) return; const id = t.dataset.ph;
+  picked.has(id) ? picked.delete(id) : picked.add(id); t.classList.toggle("on");
+  $("#b-mkitem").textContent = picked.size ? `＋ Make an item (${picked.size})` : "＋ Make an item";
+};
+$("#drop").onclick = () => $("#file").click();
+$("#file").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
+["dragenter", "dragover"].forEach(t => $("#drop").addEventListener(t, e => { e.preventDefault(); $("#drop").classList.add("over"); }));
+["dragleave", "drop"].forEach(t => $("#drop").addEventListener(t, e => { e.preventDefault(); $("#drop").classList.remove("over"); }));
+$("#drop").addEventListener("drop", e => addFiles(e.dataTransfer.files));
+$("#b-mkitem").onclick = () => {
+  if (!picked.size) return toast("Click the photos of one club (or the set) first: they get a gold edge.");
+  const ids = [...picked]; picked.clear(); $("#b-mkitem").textContent = "＋ Make an item";
+  snapStep("make an item", () => { P.items.forEach(it => it.photos = it.photos.filter(x => !ids.includes(x))); const it = newItem({photos: ids}); P.items.push(it); P.sel = it.id; });
+};
+function newItem(o = {}) { return Object.assign({id: uid(), photos: [], kind: "Putter", brand: "", model: "", details: "", hand: "Right", condition: "Good", notes: "", story: "", useStory: false, comps: [], price: {}, listing: {}, status: "draft", buyers: []}, o); }
+const itemName = it => [it.brand, it.model].filter(Boolean).join(" ") || it.kind || "Item";
+
+// ------------------------------------------------------------------ ✨ AI: the Studio Chat helper's brains (LM Studio vision model, Gemini, Claude)
+async function brain() {
+  const st = await fetch(CHAT + "/status").then(r => r.json());
+  const order = [st.lmstudio && "lmstudio", st.keys?.gemini && "gemini", st.keys?.claude && "claude"].filter(Boolean);
+  for (const b of order) { try { const m = (await fetch(CHAT + "/models?brain=" + b).then(r => r.json())).models || []; let pick = m[0];
+      if (b === "lmstudio") pick = m.find(x => /vl|vision|gemma-?3|gemma-?4|llava|pixtral|qwen.*(2\.5|3).*vl|minicpm/i.test(x)) || null;
+      if (b === "gemini") pick = m.find(x => /flash/.test(x) && !/lite/.test(x)) || m[0];
+      if (b === "claude") pick = m.find(x => /sonnet/.test(x)) || m[0];
+      if (pick) return {brain: b, model: pick}; } catch {} }
+  throw new Error("No AI that can see pictures is ready. Start an AI that can see pictures (LM Studio or Claude Code) and load a vision model in LM Studio (Gemma 3 or Qwen VL), or add a free Gemini key there.");
+}
+async function small(id, max = 768) { const img = new Image(); img.crossOrigin = "anonymous"; img.src = phUrl(id); await img.decode();
+  const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas"); c.width = img.naturalWidth * k; c.height = img.naturalHeight * k;
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", .85); }
+async function ask(content, sys) { const b = await brain();
+  const r = await fetch(CHAT + "/chat", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({brain: b.brain, model: b.model, messages: [...(sys ? [{role: "system", content: sys}] : []), {role: "user", content}]})});
+  const j = await r.json(); if (j.error) throw new Error(j.error); let t = j.message?.content || ""; if (Array.isArray(t)) t = t.map(x => x.text || "").join(""); return {text: t, by: b}; }
+const jsonIn = t => { const m = t.match(/```(?:json)?\s*([\s\S]*?)```/); t = m ? m[1] : t; const i = t.search(/[\[{]/); return JSON.parse(t.slice(i, Math.max(t.lastIndexOf("]"), t.lastIndexOf("}")) + 1)); };
+const ID_PROMPT = `These are photos of golf equipment someone wants to sell second-hand. Group the photos that show the same item (one club, or a whole set if they're clearly photographed together, or a bag).
+For each item give: photos (the photo numbers, starting at 1), kind (one of: ${KINDS.join(", ")}), brand, model (as exact as the photos allow, with the year if you know it), details (loft, shaft brand and material, flex, length if shown, head cover, grip), hand (Right or Left), condition (Like new, Very good, Good, Fair or Worn) and notes (wear you can see: face, sole, crown, grip). Leave a field "" if you can't tell; never guess a model you can't read.
+Answer with JSON only: [{"photos":[1,2],"kind":"","brand":"","model":"","details":"","hand":"","condition":"","notes":""}]`;
+$("#b-ai").onclick = async () => {
+  const ids = (picked.size ? [...picked] : P.photos.filter(p => !usedBy(p.id)).map(p => p.id)).slice(0, 12);
+  if (!ids.length) return toast("Every photo is already in an item. Pick some photos to look at again.");
+  const btn = $("#b-ai"); btn.classList.add("busy"); btn.textContent = "✨ Looking…"; $("#ai-note").textContent = `Looking at ${ids.length} photo${ids.length > 1 ? "s" : ""}…`;
+  try {
+    if (SERVER && ids.every(id => P.photos.find(p => p.id === id)?.disk)) {
+      try { const names = ids.map(id => P.photos.find(p => p.id === id).disk);
+        const r = await fetch("/dpd/sell/identify", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({project: P.name, photos: names, hint: "golf equipment"})}); const j = await r.json();
+        if (!r.ok || !j.items?.length) throw new Error(j.error || "no items");
+        const byName = n => P.photos.find(p => p.disk === n)?.id;
+        snapStep("sort with AI", () => { for (const g of j.items) { const ph = (g.photos || []).map(byName).filter(Boolean); if (!ph.length) continue;
+            P.items.forEach(it => it.photos = it.photos.filter(x => !ph.includes(x)));
+            const it = newItem({photos: ph, kind: KINDS.includes(g.kind) ? g.kind : "Other", brand: g.brand || "", model: g.model || "", details: [g.loft, g.shaft, g.flex].filter(Boolean).join(", "), hand: /left/i.test(g.hand) ? "Left" : "Right", condition: CONDS.some(c => c[0] === g.condition) ? g.condition : "Good", notes: g.notes || "", ai: j.engine || "backend"});
+            P.items.push(it); P.sel = it.id; } picked.clear(); });
+        $("#ai-note").textContent = `✨ Found ${j.items.length} item${j.items.length > 1 ? "s" : ""}. Check each one: the AI can misread a model name.`;
+        btn.classList.remove("busy"); btn.textContent = "✨ Sort with AI"; return;
+      } catch (e) { console.warn("backend identify", e); }
+    }
+    const imgs = []; for (const id of ids) imgs.push({type: "image_url", image_url: {url: await small(id)}});
+    const {text, by} = await ask([{type: "text", text: ID_PROMPT}, ...imgs]);
+    const got = jsonIn(text); if (!Array.isArray(got) || !got.length) throw new Error("the AI's answer had no items");
+    snapStep("sort with AI", () => { for (const g of got) { const ph = (g.photos || []).map(n => ids[n - 1]).filter(Boolean); if (!ph.length) continue;
+        P.items.forEach(it => it.photos = it.photos.filter(x => !ph.includes(x)));
+        const it = newItem({photos: ph, kind: KINDS.includes(g.kind) ? g.kind : "Other", brand: g.brand || "", model: g.model || "", details: g.details || "", hand: /left/i.test(g.hand) ? "Left" : "Right", condition: CONDS.some(c => c[0] === g.condition) ? g.condition : "Good", notes: g.notes || "", ai: by.brain});
+        P.items.push(it); P.sel = it.id; } picked.clear(); });
+    $("#ai-note").textContent = `✨ ${by.model} found ${got.length} item${got.length > 1 ? "s" : ""}. Check each one: the AI can misread a model name.`;
+  } catch (e) { $("#ai-note").textContent = "⚠ " + e.message; }
+  btn.classList.remove("busy"); btn.textContent = "✨ Sort with AI";
+};
+
+// ------------------------------------------------------------------ 2 items
+const cur = () => P.items.find(it => it.id === P.sel) || null;
+function drawItems() {
+  const box = $("#items");
+  box.innerHTML = P.items.length ? P.items.map(it => `<div class="it${it.id === P.sel ? " on" : ""}" data-it="${it.id}"><img src="${esc(phUrl(it.photos[0]) || "")}" alt=""><div><b>${esc(itemName(it))}</b><span class="dim" style="font-size:13px">${esc(it.kind)} · ${esc(it.condition)} · ${it.photos.length} photo${it.photos.length === 1 ? "" : "s"}</span><br><span class="chip ${it.status}">${it.status.toUpperCase()}</span>${it.buyers.length ? `<span class="chip">${it.buyers.length} BUYER${it.buyers.length > 1 ? "S" : ""}</span>` : ""}</div><div class="pr">${money(it.price.start)}</div></div>`).join("")
+    : `<div class="empty">No items yet. Drop photos in on the left, pick the ones of one club, and press ＋ Make an item.</div>`;
+  const sum = P.items.filter(i => i.status !== "sold").reduce((a, i) => a + (+i.price.start || 0), 0), sold = P.items.filter(i => i.status === "sold").reduce((a, i) => a + (+i.soldFor || +i.price.start || 0), 0);
+  $("#total").textContent = P.items.length ? `${P.items.length} items · asking ${money(sum)}${sold ? ` · sold ${money(sold)}` : ""}` : "";
+}
+$("#items").onclick = e => { const t = e.target.closest("[data-it]"); if (!t) return; P.sel = t.dataset.it; save(); drawAll(); };
+function drawItem() {
+  const it = cur(), b = $("#item-body"); $("#b-del").style.display = it ? "" : "none";
+  if (!it) { b.innerHTML = `<div class="empty">Pick an item on the list, or make one from your photos.</div>`; return; }
+  b.innerHTML = `<div class="strip">${it.photos.map(id => `<img src="${esc(phUrl(id))}" data-out="${id}" title="Click to take this photo out of the item">`).join("") || `<span class="dim">No photos: pick some on the left and press ＋ Make an item, or add them here with</span>`}<button class="pill sm" id="b-addph" title="Add the photos picked on the left to this item">＋ picked photos</button></div>
+  <div class="form">
+    <label>What it is</label><select data-f="kind">${KINDS.map(k => `<option${k === it.kind ? " selected" : ""}>${k}</option>`).join("")}</select>
+    <label>Brand</label><input type="text" data-f="brand" value="${esc(it.brand)}" placeholder="e.g. Ping, Callaway, TaylorMade, Titleist, Scotty Cameron">
+    <label>Model</label><input type="text" data-f="model" value="${esc(it.model)}" placeholder="exactly as printed on the club, e.g. G410 Plus, Anser 2, Big Bertha">
+    <label>Details</label><input type="text" data-f="details" value="${esc(it.details)}" placeholder="loft, shaft and flex, length, which irons (4–PW), head cover">
+    <label>Hand</label><select data-f="hand">${["Right", "Left"].map(k => `<option${k === it.hand ? " selected" : ""}>${k}</option>`).join("")}</select>
+    <label>Condition</label><select data-f="condition">${CONDS.map(c => `<option value="${c[0]}"${c[0] === it.condition ? " selected" : ""}>${c[0]}: ${c[1]}</option>`).join("")}</select>
+    <label>Wear to mention</label><input type="text" data-f="notes" value="${esc(it.notes)}" placeholder="honest notes: sky marks on the crown, worn grip, small chip on the toe">
+    <label>Its story (optional)</label><input type="text" data-f="story" value="${esc(it.story)}" placeholder="e.g. These were my dad's; he played them every Saturday. I'd love them to go to someone who'll use them.">
+    <label></label><label style="color:var(--ink)"><input type="checkbox" data-f="useStory"${it.useStory ? " checked" : ""}> Put the story in the listing</label>
+    <label>Status</label><select data-f="status">${["draft", "listed", "pending", "sold"].map(s => `<option value="${s}"${s === it.status ? " selected" : ""}>${{draft: "Not listed yet", listed: "Listed", pending: "Buyer coming", sold: "Sold"}[s]}</option>`).join("")}</select>
+    ${it.status === "sold" ? `<label>Sold for</label><input type="number" data-f="soldFor" value="${esc(it.soldFor || "")}">` : ""}
+  </div>${it.ai ? `<div class="note">Filled in by the AI (${esc(it.ai)}). Check the model against the writing on the club.</div>` : ""}`;
+}
+$("#item-body").addEventListener("change", e => { const f = e.target.dataset.f, it = cur(); if (!f || !it) return; it[f] = e.target.type === "checkbox" ? e.target.checked : e.target.value; save(); drawItems(); drawPhotos(); drawPrice(); drawListing(); if (f === "status") drawItem(); });
+$("#item-body").addEventListener("input", e => { const f = e.target.dataset.f, it = cur(); if (!f || !it || e.target.tagName === "SELECT") return; it[f] = e.target.value; save(); drawItems(); });
+$("#item-body").addEventListener("click", e => { const it = cur(); if (!it) return;
+  const o = e.target.closest("[data-out]"); if (o) { const id = o.dataset.out; snapStep("take a photo out", () => { it.photos = it.photos.filter(x => x !== id); }); return; }
+  if (e.target.id === "b-addph") { if (!picked.size) return toast("Pick photos on the left first."); const ids = [...picked]; picked.clear(); snapStep("add photos to the item", () => { P.items.forEach(x => x.photos = x.photos.filter(p => !ids.includes(p))); it.photos.push(...ids); }); } });
+$("#b-del").onclick = () => { const it = cur(); if (!it) return; snapStep("remove an item", () => { P.items = P.items.filter(x => x !== it); P.sel = P.items[0]?.id || null; }); toast(`Removed "${itemName(it)}". ↶ Undo brings it back.`); };
+
+// ------------------------------------------------------------------ 3 fair price, from SOLD prices
+function lookups(it) { const q = [it.brand, it.model, /set/i.test(it.kind) ? "" : it.kind, it.hand === "Left" ? "left handed" : ""].filter(Boolean).join(" "), e = encodeURIComponent(q);
+  return [["eBay sold", `https://www.ebay.com/sch/i.html?_nkw=${e}&LH_Sold=1&LH_Complete=1`, "What it really sold for: the best guide"],
+    ["PGA Value Guide", `https://www.pgavalueguide.com/search?q=${e}`, "The trade-in and resale guide the shops use"],
+    ["2nd Swing", `https://www.2ndswing.com/search?q=${e}`, "A big used-club shop: their price is the top of the range"],
+    ["Callaway Pre-Owned", `https://www.callawaygolfpreowned.com/search?q=${e}`, "Shop prices for used clubs, and trade-in values"],
+    ["Facebook nearby", `https://www.facebook.com/marketplace/search/?query=${e}`, "What people near you are ASKING (usually more than they get)"],
+    ["Google", `https://www.google.com/search?q=${e}+used+price`, ""]]; }
+function priceOf(it) {
+  const k = it.comps.filter(c => +c.price > 0).map(c => +c.price * (c.type === "asking" ? .85 : c.type === "shop" ? .75 : 1)).sort((a, b) => a - b);
+  if (!k.length) return null; const mid = k.length % 2 ? k[(k.length - 1) / 2] : (k[k.length / 2 - 1] + k[k.length / 2]) / 2;
+  return {fair: r5(mid), start: r5(mid * 1.12), quick: r5(mid * .82), floor: r5(mid * .75), n: k.length};
+}
+function setPrices(it) { const p = priceOf(it); if (!p) return; for (const k of ["fair", "start", "quick", "floor"]) if (!it.price.manual?.[k]) it.price[k] = p[k]; it.price.n = p.n; }
+function drawPrice() {
+  const it = cur(), b = $("#price-body"); if (!it) { b.innerHTML = `<div class="empty">Pick an item to price it.</div>`; return; }
+  const pr = it.price, cond = CONDS.find(c => c[0] === it.condition);
+  b.innerHTML = `<div class="dim" style="margin-bottom:6px">Look it up (opens a new tab), then add what you find below. <b style="color:var(--ink)">Sold</b> prices count most.</div>
+  <div class="links">${lookups(it).map(([n, u, t]) => `<a class="pill sm" href="${esc(u)}" target="_blank" rel="noopener" title="${esc(t)}" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)">${n} ↗</a>`).join("")}</div>
+  <table class="comps"><tr><th style="width:90px">Price $</th><th style="width:120px">Kind</th><th>Where / which one</th><th style="width:30px"></th></tr>
+  ${it.comps.map((c, i) => `<tr><td><input type="number" data-c="${i}" data-k="price" value="${esc(c.price)}"></td><td><select data-c="${i}" data-k="type">${[["sold", "Sold"], ["asking", "Asking"], ["shop", "Shop price"], ["ai", "AI guess"]].map(([v, n]) => `<option value="${v}"${v === c.type ? " selected" : ""}>${n}</option>`).join("")}</select></td><td><input type="text" data-c="${i}" data-k="src" value="${esc(c.src)}" placeholder="eBay, same model, good condition"></td><td><button class="pill sm" data-cdel="${i}" title="Remove">✕</button></td></tr>`).join("")}
+  <tr><td colspan="4"><button class="pill sm" id="b-comp">＋ Add a price I found</button></td></tr></table>
+  ${pr.fair ? `<div class="stat">${[["start", "List it at", "room to haggle"], ["fair", "Fair price", `from ${pr.n || 0} price${pr.n === 1 ? "" : "s"}`], ["quick", "Quick sale", "sells this week"], ["floor", "Your lowest", "say no below this"]].map(([k, n, s]) => `<div class="${k === "start" ? "main" : ""}"><small>${n}</small><input type="number" data-p="${k}" value="${esc(pr[k])}" title="Type your own price to override"><small>${pr.manual?.[k] ? "your price · <a href='#' data-auto='" + k + "'>auto</a>" : s}</small></div>`).join("")}</div>`
+    : `<div class="note">Add one or more prices and it works out the rest. Matching condition matters: this one is <b>${esc(it.condition)}</b> (${esc(cond?.[1] || "")}).</div>`}
+  <div class="note">How it works: the fair price is the middle of what you found, counting asking prices at 85% and shop prices at 75% (people get less than they ask, and shops resell higher). You list a little above fair, so a buyer can talk you down and both feel good.</div>`;
+}
+$("#price-body").addEventListener("click", e => { const it = cur(); if (!it) return;
+  if (e.target.id === "b-comp") { snapStep("add a price", () => it.comps.push({price: "", type: "sold", src: ""})); $("#price-body").querySelector(`[data-c="${it.comps.length - 1}"]`)?.focus(); }
+  const d = e.target.closest("[data-cdel]"); if (d) snapStep("remove a price", () => { it.comps.splice(+d.dataset.cdel, 1); setPrices(it); });
+  const a = e.target.closest("[data-auto]"); if (a) { e.preventDefault(); snapStep("auto price", () => { delete it.price.manual[a.dataset.auto]; setPrices(it); }); } });
+$("#price-body").addEventListener("change", e => { const it = cur(); if (!it) return; const t = e.target;
+  if (t.dataset.c != null) { it.comps[+t.dataset.c][t.dataset.k] = t.value; setPrices(it); save(); drawItems(); drawPrice(); drawListing(); }
+  if (t.dataset.p) { it.price[t.dataset.p] = +t.value; (it.price.manual ||= {})[t.dataset.p] = true; save(); drawItems(); drawListing(); } });
+$("#b-aiprice").onclick = async () => { const it = cur(); if (!it) return toast("Pick an item first.");
+  const btn = $("#b-aiprice"); btn.classList.add("busy"); btn.textContent = "✨ Thinking…";
+  try { const {text, by} = await ask([{type: "text", text: `Estimate the used resale price in US dollars (private sale, ${new Date().getFullYear()}) for: ${it.kind}, ${it.brand} ${it.model}, ${it.details}, ${it.hand}-handed, condition ${it.condition} (${it.notes}). Answer with JSON only: {"low":0,"high":0,"why":"one short sentence"}`}]);
+    const g = jsonIn(text); const mid = (+g.low + +g.high) / 2; if (!(mid > 0)) throw new Error("no price in the answer");
+    snapStep("AI price guess", () => { it.comps.push({price: Math.round(mid), type: "ai", src: `${by.brain} guess $${g.low}–$${g.high}: ${g.why || ""}`}); setPrices(it); });
+    toast("Added the AI's guess. Check it against eBay sold prices: AI guesses can be well off for older clubs.");
+  } catch (e) { toast("⚠ " + e.message); }
+  btn.classList.remove("busy"); btn.textContent = "✨ AI guess"; };
+
+// ------------------------------------------------------------------ 4 listings
+function titleFor(it, s) { const lim = SITES[s].title, hand = it.hand === "Left" ? "LH" : "RH";
+  const parts = [it.brand, it.model, it.kind === "Full set" || it.kind === "Iron set" || it.kind === "Other" ? "" : it.kind, it.details.split(/[,;]/)[0], hand, it.kind === "Full set" ? "Golf Set" : "Golf"].filter(Boolean);
+  let t = ""; for (const p of parts) { const n = (t ? t + " " : "") + p.trim(); if (n.length <= lim) t = n; } return t || (it.kind + " golf").slice(0, lim); }
+function descFor(it, s) { const S = P.set, cond = SITES[s].cond[it.condition] || it.condition, pr = it.price.start;
+  const L = [];
+  L.push(`${[it.brand, it.model].filter(Boolean).join(" ")} ${it.kind.toLowerCase()}${it.hand === "Left" ? ", left-handed" : ", right-handed"}.`);
+  if (it.details) L.push(it.details.replace(/\s*$/, ".").replace(/\.\.$/, "."));
+  L.push(`Condition: ${it.condition.toLowerCase()}${it.notes ? ". " + it.notes[0].toUpperCase() + it.notes.slice(1).replace(/\.$/, "") : ""}. What you see in the photos is what you get.`);
+  if (it.useStory && it.story) L.push("", it.story);
+  L.push("");
+  if (s === "ebay") L.push("Please look at all the photos. Ask any questions before buying.");
+  else { L.push(`${pr ? "$" + pr + ". " : ""}Local pickup${S.area ? " in " + S.area : ""}${S.meet ? ", meeting at " + S.meet : ", at a public place"}.`); L.push(`${S.pay || "Cash in person"}. No shipping, no cheques, no trades.`); }
+  if (s === "craigslist" && S.contact) L.push("Reply through Craigslist mail; please include which item you're asking about.");
+  return L.join("\n"); }
+function drawListing() {
+  $("#sites").innerHTML = Object.entries(SITES).map(([k, s]) => `<button data-site="${k}" class="${k === P.site ? "on" : ""}">${s.name}</button>`).join("");
+  const it = cur(), b = $("#list-body"); if (!it) { b.innerHTML = `<div class="empty">Pick an item to write its listing.</div>`; return; }
+  const s = P.site, S = SITES[s], L = (it.listing[s] ||= {}), title = L.title ?? titleFor(it, s), desc = L.desc ?? descFor(it, s);
+  b.innerHTML = `<div class="row" style="align-items:flex-start;gap:20px"><div style="flex:1.4">
+    <div class="row"><b style="flex:1">Title</b><span class="cnt${title.length > S.title ? " over" : ""}">${title.length} / ${S.title}</span><button class="pill sm" data-copy="title">Copy</button></div>
+    <input type="text" id="l-title" value="${esc(title)}" style="width:100%;margin:4px 0 10px">
+    <div class="row"><b style="flex:1">Description</b><button class="pill sm" id="l-redo" title="Write it again from the item (loses your edits here)">↻ Rewrite</button><button class="pill sm" data-copy="desc">Copy</button></div>
+    <textarea id="l-desc" rows="10" style="margin-top:4px">${esc(desc)}</textarea>
+    <div class="form" style="margin-top:10px;grid-template-columns:120px 1fr">
+      <label>Price</label><div class="row"><b class="mono" style="font-size:20px;color:var(--gold)">${money(it.price.start)}</b><span class="dim">${it.price.floor ? `lowest ${money(it.price.floor)}` : "price it in step 3"}</span><button class="pill sm" data-copy="price">Copy</button></div>
+      <label>Category</label><span>${esc(S.cat)}</span><label>Condition</label><span>${esc(S.cond[it.condition] || it.condition)}</span>
+      <label>Listing link</label><input type="text" id="l-url" value="${esc(L.url || "")}" placeholder="paste the listing's address once it's up">
+    </div></div>
+    <div style="flex:1"><b>On ${esc(S.name)}</b><div class="check">${S.check.map((c, i) => `<label><input type="checkbox" data-ck="${i}"${L.ck?.[i] ? " checked" : ""}> ${esc(c)}</label>`).join("")}</div>
+      <div class="row" style="margin-top:12px"><a class="pill go" href="${esc(S.url)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Open ${esc(S.name)} ↗</a>
+      <button class="pill" id="l-claude" title="Copies a note for Claude: which item, which site, where the photos are">🤖 Ask Claude to fill it in</button></div>
+      <div class="note">Claude can fill in the form in the browser and stops before the Publish button for you to check. Making accounts, passwords and pressing Publish stay yours.</div>
+      <label style="display:flex;gap:8px;margin-top:10px"><input type="checkbox" id="l-posted"${L.posted ? " checked" : ""}> It's posted on ${esc(S.name)}</label></div></div>`;
+}
+$("#sites").onclick = e => { const b = e.target.closest("[data-site]"); if (!b) return; P.site = b.dataset.site; save(); drawListing(); };
+$("#list-body").addEventListener("input", e => { const it = cur(); if (!it) return; const L = it.listing[P.site] ||= {};
+  if (e.target.id === "l-title") { L.title = e.target.value; const c = $("#list-body .cnt"); c.textContent = `${L.title.length} / ${SITES[P.site].title}`; c.classList.toggle("over", L.title.length > SITES[P.site].title); }
+  if (e.target.id === "l-desc") L.desc = e.target.value; if (e.target.id === "l-url") L.url = e.target.value; save(); });
+$("#list-body").addEventListener("change", e => { const it = cur(); if (!it) return; const L = it.listing[P.site] ||= {};
+  if (e.target.dataset.ck != null) { (L.ck ||= {})[e.target.dataset.ck] = e.target.checked; save(); }
+  if (e.target.id === "l-posted") { L.posted = e.target.checked; if (L.posted && it.status === "draft") it.status = "listed"; save(); drawItems(); drawItem(); } });
+$("#list-body").addEventListener("click", async e => { const it = cur(); if (!it) return; const L = it.listing[P.site] ||= {};
+  const c = e.target.closest("[data-copy]"); if (c) { const v = {title: $("#l-title").value, desc: $("#l-desc").value, price: String(it.price.start || "")}[c.dataset.copy]; await navigator.clipboard.writeText(v); toast("Copied. Paste it into the site."); }
+  if (e.target.id === "l-redo") snapStep("rewrite the listing", () => { delete L.title; delete L.desc; });
+  if (e.target.id === "l-claude") { const ph = it.photos.map(id => P.photos.find(p => p.id === id)).filter(Boolean).map(p => p.disk ? `the sell folder/${P.name}/photos/${p.disk}` : p.name);
+    await navigator.clipboard.writeText(`Please fill in a ${SITES[P.site].name} listing for me in the browser and stop before Publish.\nSale: "${P.name}", item: ${itemName(it)}\nTitle: ${$("#l-title").value}\nPrice: $${it.price.start || ""}\nCategory: ${SITES[P.site].cat}\nCondition: ${SITES[P.site].cond[it.condition] || it.condition}\nPhotos: ${ph.join(", ")}\nDescription:\n${$("#l-desc").value}`);
+    toast("Copied. Paste it to Claude in the chat."); } });
+
+// ------------------------------------------------------------------ 5 buyers: scam filter, drafted replies, the hand-over
+const RED = [[/(cashier'?s|certified|personal)\s*che(ck|que)|money\s*order/i, "Cheque or money order: a classic scam"],
+  [/zelle.{0,40}(business|upgrade|premium)|upgrade.{0,20}account/i, "\"Upgrade your Zelle\": a scam"],
+  [/(verif\w*|confirm\w*|6.?digit|security).{0,25}code|google\s*voice|code.{0,20}(sent|text)/i, "Asks for a code: a Google Voice / account scam"],
+  [/\b(ship|shipping|courier|mover|fedex|ups|usps|my (son|daughter|cousin|assistant|agent) will)\b/i, "Shipping or a stranger collecting: a scam pattern"],
+  [/whats\s*app|telegram|(e-?mail|text)\s*me\s*(at|on)|[\w.]+@[\w.]+\.\w{2,}|\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}/i, "Wants to move off the site: be careful"],
+  [/over\s*pay|extra (money|for)|more than (the )?(asking|price)|refund the (rest|difference)/i, "Overpaying: a scam"],
+  [/paypal.{0,30}(friends|family|invoice)|cash\s*app|venmo|wire|western union|gift\s*card|crypto|bitcoin/i, "Payment that can be pulled back: cash only"],
+  [/i'?m (out of town|offshore|at sea|deployed)|currently (away|traveling)/i, "\"Away\" buyer: a scam pattern"]];
+const GOOD = [[/\b(today|tomorrow|tonight|this (morning|afternoon|evening|weekend)|saturday|sunday|monday|tuesday|wednesday|thursday|friday|\d{1,2}\s*(am|pm|:\d\d))\b/i, "Names a time"],
+  [/\b(where|location|meet|pick ?up|address|come (by|get))\b/i, "Asks where to meet"],
+  [/\b(loft|flex|shaft|grip|length|stiff|regular|senior|lie|head ?cover|condition|scratches|dents)\b/i, "Asks real questions about it"],
+  [/\b(i'?ll take|deal|sounds good|i can do|cash ready|bring cash|full price)\b/i, "Ready to buy"]];
+function readMsg(t, it) { const f = [];
+  for (const [re, n] of RED) if (re.test(t)) f.push(["bad", n]);
+  const offer = [...t.matchAll(/\$\s?(\d{2,5})|\b(\d{2,5})\s*(dollars|bucks)\b|\boffer\w*\s*(\d{2,5})\b/gi)].map(m => +(m[1] || m[2] || m[4])).filter(Boolean).pop();
+  if (offer && it.price.floor) f.push(offer < it.price.floor ? ["meh", `Offers $${offer}: below your lowest ($${it.price.floor})`] : ["good", `Offers $${offer}`]);
+  for (const [re, n] of GOOD) if (re.test(t)) f.push(["good", n]);
+  if (/^\s*(hi|hello|hey)?[\s,!.]*(is (this|it) )?(still )?available\??\s*$/i.test(t)) f.push(["meh", "The site's one-tap \"still available?\": answer briefly"]);
+  return {f, offer}; }
+function judge(b, it) { const all = b.msgs.filter(m => m.from === "them").map(m => readMsg(m.text, it)), fl = all.flatMap(x => x.f), offer = all.map(x => x.offer).filter(Boolean).pop();
+  const bad = fl.filter(x => x[0] === "bad").length, good = new Set(fl.filter(x => x[0] === "good").map(x => x[1])).size;
+  const lvl = bad ? "scam" : (good >= 2 && !(offer && it.price.floor && offer < it.price.floor)) ? "serious" : offer && it.price.floor && offer < it.price.floor ? "lowball" : "new";
+  return {flags: [...new Map(fl.map(x => [x[1], x])).values()], offer, lvl}; }
+const LVL = {scam: ["bad", "⚠ Likely scam"], serious: ["good", "★ Serious"], lowball: ["meh", "Lowball"], new: ["meh", "New"]};
+function drafts(b, it, j) { const n = b.name ? " " + b.name.split(/\s/)[0] : "", S = P.set, at = S.meet || "a public spot near " + (S.area || "me"), pr = it.price.start, fl = it.price.floor;
+  const d = [];
+  if (j.lvl === "scam") d.push(["Decline", `Sorry, I only do local pickup with ${(S.pay || "cash in person").toLowerCase()}. Thanks.`], ["Don't answer", ""]);
+  else {
+    d.push(["Still available", `Hi${n}, yes, it's still available${pr ? ` at $${pr}` : ""}. I can meet at ${at}. When works for you?`]);
+    if (j.offer && fl && j.offer < fl) d.push(["Counter", `Thanks for the offer${n}. I can't go that low; the best I can do is $${fl}.`]);
+    else if (j.offer) d.push(["Accept", `$${j.offer} works${n}. ${S.pay || "Cash"} please. I can meet at ${at}. What day and time suit you?`]);
+    d.push(["Meet up", `Great${n}. Let's meet at ${at}. ${S.pay || "Cash"} please. Which day and time work for you?`]);
+    d.push(["Answer questions", `Hi${n}, ${it.details ? it.details + ". " : ""}Condition: ${it.condition.toLowerCase()}${it.notes ? ", " + it.notes : ""}. Happy to send more photos.`]);
+    d.push(["Sold", `Sorry${n}, it's sold. Thanks for asking!`]);
+  }
+  return d; }
+let selB = null;
+function drawBuyers() {
+  const it = cur(), b = $("#buy-body"); if (!it) { b.innerHTML = `<div class="empty">Pick an item to see its buyers.</div>`; return; }
+  const B = it.buyers; if (!B.find(x => x.id === selB)) selB = B[0]?.id || null; const bu = B.find(x => x.id === selB);
+  const j = bu ? judge(bu, it) : null;
+  b.innerHTML = `<div class="row" style="align-items:flex-start;gap:20px"><div style="width:300px">
+    <div class="bl">${B.map(x => { const jj = judge(x, it); return `<div class="bu${x.id === selB ? " on" : ""}" data-bu="${x.id}"><div><b>${esc(x.name || "Someone")}</b> <span class="dim" style="font-size:12px">${esc(SITES[x.site]?.name || x.site)}</span><br><span class="dim" style="font-size:13px">${esc((x.msgs.at(-1)?.text || "").slice(0, 46))}</span></div><span class="flag ${LVL[jj.lvl][0]}">${LVL[jj.lvl][1]}</span></div>`; }).join("") || `<div class="empty">No buyers yet. When a message comes in on any site, press ＋ A new message and paste it in.</div>`}</div>
+    <div class="note">Messages arrive on each site's app or in the studio email. Paste them here and it reads them for you.</div></div>
+    <div style="flex:1">${bu ? `<div class="row" style="margin-bottom:8px"><input type="text" id="bu-name" value="${esc(bu.name)}" placeholder="Their name" style="width:200px"><select id="bu-site">${Object.entries(SITES).map(([k, s]) => `<option value="${k}"${k === bu.site ? " selected" : ""}>${s.name}</option>`).join("")}</select><span class="sp"></span><button class="pill sm warn" id="bu-del">Remove</button></div>
+      <div>${j.flags.map(f => `<span class="flag ${f[0]}">${esc(f[1])}</span>`).join("") || `<span class="dim">Nothing worrying, nothing special yet.</span>`}</div>
+      <div class="msgs" style="margin-top:8px">${bu.msgs.map((m, i) => `<div class="m ${m.from}" title="${m.from === "me" ? "You sent this" : "They said this"} · click to remove" data-mdel="${i}">${esc(m.text)}</div>`).join("") || `<span class="dim">Paste their message below.</span>`}</div>
+      <textarea id="bu-in" rows="2" placeholder="Paste what they wrote, then press They said" style="margin-top:8px"></textarea>
+      <div class="row" style="margin-top:6px"><button class="pill sm go" id="bu-them">＋ They said</button><button class="pill sm" id="bu-me" title="Add what you sent, so the thread stays complete">＋ I sent</button></div>
+      <div style="margin-top:12px"><b>Replies you could send</b> <span class="dim" style="font-size:13px">(copy, then send it yourself on the site)</span></div>
+      <div class="row" style="margin-top:6px">${drafts(bu, it, j).map(([n, t], i) => `<button class="pill sm" data-dr="${i}" title="${esc(t || "Scammers give up when nobody answers")}">${n}</button>`).join("")}<button class="pill sm" id="bu-ai" title="The AI writes a reply that fits the whole conversation">✨ Write a reply</button></div>
+      <textarea id="bu-out" rows="3" style="margin-top:6px" placeholder="Your reply shows here; change it as you like"></textarea>
+      <div class="row" style="margin-top:6px"><button class="pill sm go" id="bu-copy">Copy reply</button><button class="pill sm" id="bu-sent" title="Copy, and add it to the thread as sent">Copy + mark sent</button></div>
+      ${j.lvl === "serious" ? `<div class="hand"><b>★ Ready for you</b><br>${esc(bu.name || "This buyer")} on ${esc(SITES[bu.site]?.name)} looks serious${j.offer ? `, offering $${j.offer}` : ""}. ${j.flags.filter(f => f[0] === "good").map(f => f[1]).join(" · ")}.<div class="row" style="margin-top:8px"><button class="pill sm go" id="bu-pend">Mark "Buyer coming"</button><button class="pill sm" id="bu-sum">Copy a summary</button></div></div>` : ""}`
+      : `<div class="empty">Pick a buyer, or add a new message.</div>`}</div></div>`;
+}
+$("#b-addbuyer").onclick = () => { const it = cur(); if (!it) return toast("Pick the item they're asking about first."); snapStep("new buyer", () => { const b = {id: uid(), name: "", site: P.site, msgs: []}; it.buyers.unshift(b); selB = b.id; }); setTimeout(() => $("#bu-in")?.focus(), 50); };
+$("#buy-body").addEventListener("click", async e => { const it = cur(); if (!it) return; const bu = it.buyers.find(x => x.id === selB), t = e.target;
+  const r = t.closest("[data-bu]"); if (r) { selB = r.dataset.bu; drawBuyers(); return; }
+  if (!bu) return;
+  const md = t.closest("[data-mdel]"); if (md) { snapStep("remove a message", () => bu.msgs.splice(+md.dataset.mdel, 1)); return; }
+  if (t.id === "bu-them" || t.id === "bu-me") { const v = $("#bu-in").value.trim(); if (!v) return; snapStep("add a message", () => bu.msgs.push({from: t.id === "bu-them" ? "them" : "me", text: v, t: Date.now()})); }
+  const dr = t.closest("[data-dr]"); if (dr) { $("#bu-out").value = drafts(bu, it, judge(bu, it))[+dr.dataset.dr][1]; }
+  if (t.id === "bu-copy" || t.id === "bu-sent") { const v = $("#bu-out").value.trim(); if (!v) return; await navigator.clipboard.writeText(v); toast("Copied. Paste it into the site's messages and send it."); if (t.id === "bu-sent") snapStep("mark a reply sent", () => bu.msgs.push({from: "me", text: v, t: Date.now()})); }
+  if (t.id === "bu-del") { snapStep("remove a buyer", () => { it.buyers = it.buyers.filter(x => x !== bu); }); }
+  if (t.id === "bu-pend") { snapStep("buyer coming", () => { it.status = "pending"; }); toast("Marked. Meet in public, count the cash, and good luck."); }
+  if (t.id === "bu-sum") { const j = judge(bu, it); await navigator.clipboard.writeText(`${itemName(it)} — ${bu.name || "buyer"} on ${SITES[bu.site]?.name}${j.offer ? `, offered $${j.offer}` : ""}. Listed at $${it.price.start || "?"}, lowest $${it.price.floor || "?"}.\n` + bu.msgs.map(m => (m.from === "them" ? "Them: " : "Me: ") + m.text).join("\n")); toast("Summary copied."); }
+  if (t.id === "bu-ai") { t.classList.add("busy"); t.textContent = "✨ Writing…";
+    try { const S = P.set, {text} = await ask(`You help a private seller reply to a buyer on ${SITES[bu.site]?.name}. Item: ${itemName(it)} (${it.kind}, ${it.condition}, ${it.details}). Listed at $${it.price.start || "?"}; the seller's lowest is $${it.price.floor || "?"} (never reveal it unless countering). Meet at: ${S.meet || "a public place"}${S.area ? " in " + S.area : ""}. Payment: ${S.pay}. Never agree to shipping, cheques, codes, payment apps or moving off the site.\nConversation:\n${bu.msgs.map(m => (m.from === "them" ? "Buyer: " : "Seller: ") + m.text).join("\n")}\nWrite the seller's next message: short, friendly, plain. Only the message text.`);
+      $("#bu-out").value = text.trim().replace(/^"|"$/g, ""); } catch (err) { toast("⚠ " + err.message); }
+    t.classList.remove("busy"); t.textContent = "✨ Write a reply"; } });
+$("#buy-body").addEventListener("change", e => { const it = cur(), bu = it?.buyers.find(x => x.id === selB); if (!bu) return;
+  if (e.target.id === "bu-name") { bu.name = e.target.value; save(); drawBuyers(); } if (e.target.id === "bu-site") { bu.site = e.target.value; save(); drawBuyers(); } });
+
+// ------------------------------------------------------------------ settings, projects, top bar
+function drawSet() { for (const k of ["area", "meet", "pay", "contact"]) { const el = $("#s-" + k); if (document.activeElement !== el) el.value = P.set[k] ?? ""; } }
+["area", "meet", "pay", "contact"].forEach(k => $("#s-" + k).addEventListener("input", e => { P.set[k] = e.target.value; save(); }));
+["area", "meet", "pay", "contact"].forEach(k => $("#s-" + k).addEventListener("change", () => { drawListing(); }));
+// putting a sale away never deletes it (nothing in the sell folder is ever deleted from here): it's only hidden from the list
+const AWAY = () => { try { return JSON.parse(localStorage.getItem("dpd.sell.away") || "[]"); } catch { return []; } };
+const setAway = a => { try { localStorage.setItem("dpd.sell.away", JSON.stringify(a)); } catch {} };
+function drawProj() { const away = AWAY(), shown = NAMES.filter(n => !away.includes(n) || n === P.name), hid = NAMES.filter(n => away.includes(n) && n !== P.name);
+  $("#proj").innerHTML = shown.map(n => `<option value="${esc(n)}"${n === P.name ? " selected" : ""}>${esc(n)}${away.includes(n) ? " (put away)" : ""}</option>`).join("") + (hid.length ? `<optgroup label="Put away">${hid.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("")}</optgroup>` : "");
+  $("#b-away").textContent = away.includes(P.name) ? "↩ Bring back" : "🗄 Put away"; }
+function drawAll() { drawProj(); drawPhotos(); drawItems(); drawItem(); drawPrice(); drawListing(); drawBuyers(); drawSet(); }
+async function open(name) { await (P && saveNow()); P = (await loadProject(name)) || blankProject(name); P.set ||= blankProject(name).set; picked.clear(); selB = null; try { localStorage.setItem("dpd.sell.last", name); } catch {} drawAll(); $("#saved").textContent = SERVER ? "saving to the sell folder" : "saving in this browser"; }
+$("#proj").onchange = e => open(e.target.value);
+$("#b-new").onclick = async () => { const n = clean(prompt("Name this sale", "Garage things")); if (!n) return; if (!NAMES.includes(n)) NAMES.push(n); P && await saveNow(); P = blankProject(n); await saveNow(); drawAll(); };
+$("#b-export").onclick = async () => { await saveNow(); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(P, null, 1)], {type: "application/json"})); a.download = `sell_${P.name.replace(/\W+/g, "_")}.json`; a.click(); toast("Saved the sale (without the photos themselves)."); };
+$("#b-import").onclick = () => $("#importfile").click();
+$("#importfile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; try { const d = JSON.parse(await f.text()); if (!d.items) throw 0; let n = clean(d.name) || "Imported"; while (NAMES.includes(n)) n += " (2)"; d.name = n; NAMES.push(n); await (P && saveNow()); P = d; await saveNow(); drawAll(); toast(`Opened "${n}".`); } catch { toast("That file isn't a Sell It sale."); } };
+$("#b-away").onclick = async () => { let a = AWAY(); const n = P.name;
+  if (a.includes(n)) { setAway(a.filter(x => x !== n)); drawProj(); toast(`"${n}" is back on the list.`); return; }
+  setAway([...a, n]); P.hidden = true; await saveNow(); const next = NAMES.find(x => !AWAY().includes(x));
+  if (next) await open(next); else drawProj(); toast(`"${n}" is put away (nothing deleted). It's under "Put away" in the list.`); };
+$("#b-help").onclick = () => { const h = $("#p-help"); h.style.display = h.style.display === "none" ? "" : "none"; };
+document.addEventListener("click", e => { const c = e.target.closest("[data-close]"); if (c) $("#" + c.dataset.close).style.display = "none"; });
+const STUDIO = "index.html";
+addEventListener("beforeunload", () => { if (P) saveNow(); });
+
+(async () => {
+  NAMES = await listProjects();
+  if (SERVER) { try { for (const k of (await idb.keys("proj")) || []) { if (NAMES.includes(clean(k))) continue; const d = await idb.get("proj", k); if (!d) continue;
+      for (const ph of d.photos) { if (ph.url) continue; const b = await idb.get("photos", ph.id); if (!b) continue; const fd = new FormData(); fd.append("project", clean(k)); fd.append("file", b, ph.id + "_" + ph.name);
+        const r = await fetch("/dpd/sell/upload", {method: "POST", body: fd}); if (r.ok) { const j = await r.json(); ph.url = j.url; ph.disk = j.name; } }
+      d.name = clean(k); const r = await fetch("/dpd/sell/save", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({project: d.name, data: d})});
+      if (r.ok) { NAMES.push(d.name); toast(`Moved "${d.name}" from this browser to the sell folder.`); } } } catch (e) { console.warn("move to disk", e); } }
+  let last = null; try { last = localStorage.getItem("dpd.sell.last"); } catch {}
+  const first = !NAMES.length; if (first) NAMES = ["Golf clubs from Dad"];
+  await open(NAMES.includes(last) ? last : NAMES[0]);
+  if (first) $("#p-help").style.display = "";
+  dpdZoomPan.start({ view: "#canvas", world: "#world", items: ".panel", key: "sell" });
+  const startTiles = () => window.dpdTiles?.start({ key: () => "dpd.tiles.sell_it.html", boxes: () => [["tools", $("#tools")]], tiles: box => [...box.children].filter(x => x.dataset.tile),
+    pick: t => t?.closest?.("[data-tile]") || null, tileId: x => x.dataset.tile, canStack: () => true, control: () => $("#tilectl") });
+  if (window.dpdTiles) startTiles(); else { const s = document.createElement("script"); s.src = "dpd_tiles.jslib"; s.onload = startTiles; document.head.appendChild(s); }
+})();
+</script>
+<script src="dpd_undo.jslib?v=t2"></script>
+</body>
+</html>

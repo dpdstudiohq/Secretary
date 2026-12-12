@@ -1,0 +1,8 @@
+Third-party libraries in app/web/vendor (each folder has its own LICENSE; checksums in vendor/CHECKSUMS_2026-11-24.txt):
+- pdf.js 6.5.438 (Apache-2.0)
+- @cantoo/pdf-lib 2.11.1 (MIT)
+- mammoth 1.13.0 (BSD-2-Clause)
+- PptxGenJS 4.0.1 with JSZip (MIT)
+- SheetJS Community Edition 0.20.3 (Apache-2.0)
+- tesseract.js 7.0.0 + tesseract.js-core 7.0.0 (Apache-2.0), English data (MIT)
+- Python 3.12 embeddable (PSF License)

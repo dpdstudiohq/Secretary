@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; object-src 'none'; base-uri 'self'">
+<title>Shifts · Secretary</title>
+<!--
+  Shifts (27 Nov 2026): fair staff scheduling for bars, restaurants and any small team. Part of Secretary, free, offline.
+  The user worked at a bar for years: "late scheduling done the night you find out you are working the next morning.. so maddening".
+  What it does: a life card per person (availability, second jobs, school, special needs as rules, wanted hours, roles, age),
+  time off and vacations, holidays with extra staff, seniority for the money shifts, a fairness ledger for everything else,
+  a back-burner pool for call-outs, "Fill fairly" with a reason for every pick, posting with a notice score, swaps checked
+  against the rules, a tip pool, and hours straight into Secretary's Payroll. Built from research on what managers and staff need.
+-->
+<style>
+:root{--bg:#f5f3ef;--card:#fff;--ink:#1e2a2f;--dim:#69757b;--line:#e3dfd8;--acc:#0f6e6e;--acc2:#e1f2f0;--warn:#b5551d;--warn2:#fbeadf;--bad:#c22f2f;--bad2:#fbe5e5;--ok:#2f7d4a;--ok2:#e3f3e8;--gold:#b88a12;--gold2:#fbf1d4;--r:12px;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#161b1d;--card:#20272a;--ink:#e6ecee;--dim:#97a3a8;--line:#323b3f;--acc:#4fc1b6;--acc2:#16302e;--warn:#f0a070;--warn2:#3a2618;--bad:#f07a7a;--bad2:#3b1d1d;--ok:#79d39a;--ok2:#18301f;--gold:#e6c25a;--gold2:#3a3014}}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-size:14.5px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:9px;padding:6px 11px}
+button:hover{border-color:var(--acc)}button.p{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.g{border-color:transparent;background:none}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+input[type=checkbox]{width:auto}
+.top{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);padding:8px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.top h1{font-size:17px;margin:0 6px 0 0;display:flex;align-items:center;gap:6px}
+.tabs{display:flex;gap:2px;flex-wrap:wrap}
+.tabs button{border:0;background:none;padding:6px 10px;border-radius:8px;color:var(--dim)}
+.tabs button.on{background:var(--acc2);color:var(--acc);font-weight:600}
+.sp{flex:1}
+main{padding:12px;max-width:1400px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:12px}
+h2{font-size:16px;margin:4px 0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dim{color:var(--dim)}.sm{font-size:12.5px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--acc2);color:var(--acc);white-space:nowrap}
+.pill.w{background:var(--warn2);color:var(--warn)}.pill.b{background:var(--bad2);color:var(--bad)}.pill.o{background:var(--ok2);color:var(--ok)}.pill.gd{background:var(--gold2);color:var(--gold)}
+.wk{overflow-x:auto}
+table.grid{border-collapse:separate;border-spacing:0;width:100%;min-width:900px;table-layout:fixed}.grid th:first-child{width:110px}
+.grid th,.grid td{border-bottom:1px solid var(--line);padding:5px;vertical-align:top;text-align:left}
+.grid th{font-size:12.5px;color:var(--dim);font-weight:600;position:sticky;top:0;background:var(--card)}
+.grid th.hol{color:var(--gold)}
+.grid td.rl{font-weight:600;font-size:13px;white-space:nowrap;border-right:1px solid var(--line)}
+.sh{display:block;width:100%;text-align:left;margin:0 0 4px;padding:4px 6px;border-radius:8px;font-size:12.5px;line-height:1.25;border:1px solid var(--line);background:var(--card)}
+.sh .t{color:var(--dim);font-size:11.5px}
+.sh.empty{border-style:dashed;color:var(--bad)}
+.sh.lock{box-shadow:inset 3px 0 0 var(--gold)}
+.sh.money .t::after{content:" · $";color:var(--gold);font-weight:700}
+.sh.flag{border-color:var(--warn)}
+.sh.hol{background:var(--gold2)}
+.who{font-weight:600}
+.ppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;cursor:pointer}
+.pc:hover{border-color:var(--acc)}
+.pc b{font-size:15px}
+.flags li{margin:3px 0}
+.dlg{position:fixed;inset:0;background:#0007;z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 10px}
+.dlg>div{background:var(--card);border-radius:14px;max-width:760px;width:100%;padding:16px 18px;box-shadow:0 10px 40px #0005}
+.dlg h3{margin:0 0 10px;font-size:17px}
+.fld{display:grid;grid-template-columns:150px 1fr;gap:6px 10px;align-items:center;margin:8px 0}
+.fld label{color:var(--dim);font-size:13px}
+.av{display:grid;grid-template-columns:50px 110px 1fr;gap:4px 8px;align-items:center}
+.cand{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);margin:4px 0}
+.cand .why{flex:1;font-size:12.5px;color:var(--dim)}
+.cand.no{opacity:.55}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--acc)}
+table.lt{border-collapse:collapse;width:100%}.lt td,.lt th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1e2a2f;color:#fff;padding:9px 16px;border-radius:10px;z-index:60;display:none;max-width:90vw}
+.help{background:var(--acc2);border-radius:10px;padding:10px 12px;font-size:13.5px;margin-bottom:12px}
+.daylist{display:none}
+@media (max-width:700px){.wk table{display:none}.daylist{display:block}.fld{grid-template-columns:1fr}.top h1 span{display:none}}
+@media print{.top,.noprint,button{display:none!important}body{background:#fff;color:#000}.card{border:0}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>🗓️ <span>Shifts</span></h1>
+  <div class="tabs" id="tabs"></div>
+  <div class="sp"></div>
+  <button class="g" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button><button class="g" id="redo" title="Redo (Ctrl+Y)">↷</button>
+  <button class="g" id="helpb" title="What is this screen?">?</button>
+</div>
+<main id="main"></main>
+<div id="toast"></div>
+<script>
+"use strict";
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const uid = () => Math.random().toString(36).slice(2, 10);
+const toast = (m, ms = 2800) => { const t = $("#toast"); t.innerHTML = m; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = "none", ms); };
+const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const dn = d => { const [y, m, dd] = d.split("-").map(Number); return Math.round(Date.UTC(y, m - 1, dd) / 864e5); };
+const ds = n => new Date(n * 864e5).toISOString().slice(0, 10);
+const dow = d => new Date(dn(d) * 864e5).getUTCDay();
+const today = () => { const t = new Date(); return ds(Math.round(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / 864e5)); };
+const tm = s => { const [h, m] = String(s || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+const fmtT = m => { m = ((m % 1440) + 1440) % 1440; let h = Math.floor(m / 60), mm = m % 60; const ap = h < 12 ? "a" : "p"; h = h % 12 || 12; return h + (mm ? ":" + String(mm).padStart(2, "0") : "") + ap; };
+const nice = d => { const x = new Date(dn(d) * 864e5); return DOW[x.getUTCDay()] + " " + (x.getUTCMonth() + 1) + "/" + x.getUTCDate(); };
+const span = sh => { const a = dn(sh.date) * 1440 + tm(sh.start); let e = tm(sh.end); if (e <= tm(sh.start)) e += 1440; return {a, b: dn(sh.date) * 1440 + e}; };
+const hrs = sh => { const s = span(sh); return (s.b - s.a) / 60; };
+const isSummer = d => { const m = +d.split("-")[1]; return m >= 6 && m <= 8; };          // federal 14-15 summer hours: 1 June to Labor Day (close enough)
+
+// ---------------------------------------------------------------- data
+let dbp; const db = () => dbp ||= new Promise((ok, no) => { const r = indexedDB.open("secretary_shifts", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const kv = async (k, v) => { const d = await db(); return new Promise(ok => { const t = d.transaction("kv", v === undefined ? "readonly" : "readwrite"), s = t.objectStore("kv"), q = v === undefined ? s.get(k) : s.put(v, k); t.oncomplete = () => ok(q.result); t.onerror = () => ok(null); }); };
+const blank = () => ({
+  biz: {name: "", weekStart: 1, minRest: 8, clopenRest: 10, postDays: 14, seniority: 70, backupsWanted: 2, minWage: 16, tipCredit: 1.25, tipFloor: 7, otWeekly: 40, mgrEmail: "", mgrPhone: "", teamCode: "", staffUrl: "https://dpdstudiohq.github.io/shifts/", showTeam: true},
+  roles: [], people: [], timeoff: [], template: [], holidays: [], weeks: {}, swaps: [], callouts: []});
+let S = blank(), page = "week", week = null, hist = [], fut = [];
+const save = () => kv("s", S);
+function step(label) { hist.push(JSON.stringify(S)); if (hist.length > 80) hist.shift(); fut = []; save(); }
+function undo() { if (!hist.length) return toast("Nothing to undo"); fut.push(JSON.stringify(S)); S = JSON.parse(hist.pop()); save(); draw(); toast("Undone"); }
+function redo() { if (!fut.length) return; hist.push(JSON.stringify(S)); S = JSON.parse(fut.pop()); save(); draw(); }
+const P = id => S.people.find(p => p.id === id), R = id => S.roles.find(r => r.id === id);
+const weekOf = d => ds(dn(d) - ((dow(d) - S.biz.weekStart + 7) % 7));
+const weekDays = w => [...Array(7)].map((_, i) => ds(dn(w) + i));
+const W = () => S.weeks[week] ||= {shifts: [], posted: null};
+const holidayOn = d => S.holidays.find(h => h.date === d);
+const senRank = () => { const a = S.people.filter(inPool).sort((x, y) => (x.hired || "9999").localeCompare(y.hired || "9999")); const m = {}; a.forEach((p, i) => m[p.id] = a.length > 1 ? 1 - i / (a.length - 1) : 1); return m; };
+const yearsWith = p => p.hired ? Math.max(0, (dn(today()) - dn(p.hired)) / 365.25) : 0;
+
+// ---------------------------------------------------------------- what kind of shift is it
+const CATS = {weekend: "weekends", close: "closes", open: "openings", money: "money shifts", holiday: "holidays"};
+function cats(sh) {
+  const s = span(sh), d = dow(sh.date), endClock = s.b - dn(sh.date) * 1440, c = [];
+  if (d === 6 || d === 0 || (d === 5 && endClock > 20 * 60)) c.push("weekend");
+  if (endClock >= 23 * 60) c.push("close");
+  if (tm(sh.start) <= 9 * 60) c.push("open");
+  if (sh.money) c.push("money");
+  if (sh.holiday || holidayOn(sh.date)) c.push("holiday");
+  return c;
+}
+const isNight = sh => (span(sh).b - dn(sh.date) * 1440) >= 22 * 60;
+// What a shift counts as in the fairness ledger. A money shift is a reward, not a burden: its weekend and late close
+// don't count against anyone (the user: "those that have worked for the company have earned their friday night shifts").
+const fairCats = sh => { const c = cats(sh); return c.includes("money") ? c.filter(k => k !== "weekend" && k !== "close") : c; };
+const inPool = p => p.active !== false && !p.backup && !p.manager;          // managers and back-burner people are fill-ins
+
+// ---------------------------------------------------------------- the ledger: what each person has had lately
+function ledger(uptoWeek) {
+  const L = {}, n0 = dn(uptoWeek);
+  S.people.forEach(p => L[p.id] = {weekend: 0, close: 0, open: 0, money: 0, holiday: 0, hours: 0, weeks: 0});
+  for (const [w, wk] of Object.entries(S.weeks)) {
+    const age = n0 - dn(w); if (age <= 0) continue;
+    for (const sh of wk.shifts) { if (!sh.pid || !L[sh.pid]) continue;
+      for (const c of fairCats(sh)) if (c === "holiday" ? age <= 365 : age <= 56) L[sh.pid][c]++;
+      if (age <= 56) L[sh.pid].hours += hrs(sh); }
+  }
+  return L;
+}
+
+// ---------------------------------------------------------------- the hard rules: can this person work this shift?
+function fitsAvail(p, sh) {
+  const a = (p.avail || [])[dow(sh.date)] || {mode: "any"};
+  if (a.mode === "none") return "not available " + DOW[dow(sh.date)] + "s";
+  if (a.mode !== "times") return "";
+  let f = tm(a.f), t = tm(a.t); if (t <= f) t += 1440;
+  const s = span(sh), o = dn(sh.date) * 1440;
+  return s.a >= o + f && s.b <= o + t ? "" : `only free ${fmtT(f)}–${fmtT(t)} ${DOW[dow(sh.date)]}s`;
+}
+function blockHit(p, sh) {
+  const s = span(sh);
+  for (const b of p.blocks || []) for (let k = -1; k <= 1; k++) {
+    const d = ds(dn(sh.date) + k); if (!(b.days || []).includes(dow(d))) continue;
+    let f = dn(d) * 1440 + tm(b.f), t = dn(d) * 1440 + tm(b.t); if (t <= f) t += 1440;
+    if (s.a < t + 30 && s.b > f - 30) return `${b.label || "other commitment"} ${fmtT(tm(b.f))}–${fmtT(tm(b.t))}`;
+  }
+  return "";
+}
+function offOn(p, d) { return S.timeoff.find(o => o.pid === p.id && o.status !== "no" && d >= o.from && d <= o.to); }
+function mine(A, pid, skip) { return A.filter(x => x.pid === pid && x !== skip); }
+// Returns "" when allowed, or the reason it isn't (shown to the manager, never hidden).
+function why_not(p, sh, A, opts = {}) {
+  if (p.active === false) return "not active";
+  if ((sh.out || []).includes(p.id)) return "called out of this shift";
+  if (!(p.roles || []).includes(sh.role)) return "doesn't do " + (R(sh.role)?.name || "this role");
+  const off = offOn(p, sh.date); if (off && off.status === "ok") return "on " + (off.kind || "time off");
+  const av = fitsAvail(p, sh); if (av) return av;
+  const bl = blockHit(p, sh); if (bl) return bl;
+  if (p.latest) { let L = tm(p.latest); if (L < 12 * 60) L += 1440; if (span(sh).b - dn(sh.date) * 1440 > L) return "can't work past " + fmtT(tm(p.latest)); }
+  const s = span(sh), others = mine(A, p.id, sh);
+  for (const o of others) { const x = span(o);
+    if (s.a < x.b && s.b > x.a) return "already on " + nice(o.date) + " " + fmtT(tm(o.start));
+    const gap = Math.max(x.a - s.b, s.a - x.b) / 60, need = p.noClopen ? Math.max(S.biz.clopenRest, 10) : S.biz.minRest;
+    if (gap >= 0 && gap < need) return `only ${Math.round(gap * 10) / 10} h rest (needs ${need})`; }
+  const h = others.reduce((t, o) => t + hrs(o), 0) + hrs(sh);
+  if (p.maxH && h > +p.maxH) return `would be ${Math.round(h)} h (max ${p.maxH})`;
+  if (p.maxNights && isNight(sh) && others.filter(isNight).length + 1 > +p.maxNights) return `max ${p.maxNights} nights a week`;
+  if (p.maxDays && new Set([...others.map(o => o.date), sh.date]).size > +p.maxDays) return `max ${p.maxDays} days a week`;
+  if (p.age === "14-15") {                                  // federal + Hawaii, the stricter one wins
+    const school = !isSummer(sh.date) && dow(sh.date) >= 1 && dow(sh.date) <= 5;
+    if (tm(sh.start) < 7 * 60) return "14–15: can't start before 7am";
+    if (s.b - dn(sh.date) * 1440 > (isSummer(sh.date) ? 21 : 19) * 60) return "14–15: must finish by " + (isSummer(sh.date) ? "9pm" : "7pm");
+    if (hrs(sh) > (school ? 3 : 8)) return "14–15: max " + (school ? 3 : 8) + " h that day";
+    if (h > (isSummer(sh.date) ? 40 : 18)) return "14–15: max " + (isSummer(sh.date) ? 40 : 18) + " h this week";
+    if (new Set([...others.map(o => o.date), sh.date]).size > 6) return "14–15: max 6 days in a row";
+  }
+  if (p.backup && !opts.backups) return "on the back burner (call-outs only)";
+  return "";
+}
+
+// ---------------------------------------------------------------- how good is a whole week: higher is better
+function objective(A, L, explain) {
+  const sen = senRank(), sw = S.biz.seniority / 100, ppl = S.people.filter(inPool);
+  let score = 0; const per = {}, notes = {};
+  for (const p of S.people) per[p.id] = {h: 0, weekend: 0, close: 0, open: 0, money: 0, holiday: 0};
+  for (const sh of A) {
+    if (!sh.pid) { score -= 1000; continue; }
+    const p = P(sh.pid); if (!p) continue; const c = cats(sh), pr = per[p.id]; pr.h += hrs(sh);
+    fairCats(sh).forEach(k => pr[k]++);
+    if (c.includes("money")) score += 60 * sw * (sen[p.id] ?? 0);                     // earned it
+    if (c.includes("holiday") && p.holidayYes) score += 40;                            // volunteered
+    if (c.includes("holiday") && p.holidayNo) score -= 40;
+    if (p.prefer === "nights" && isNight(sh)) score += 8; if (p.prefer === "days" && !isNight(sh)) score += 8;
+    if (p.prefer === "nights" && !isNight(sh)) score -= 4; if (p.prefer === "days" && isNight(sh)) score -= 4;
+    const off = offOn(p, sh.date); if (off && off.status === "asked") score -= 120;          // asked for it off, not yet decided
+    if (p.backup) score -= 400;
+    if (p.manager) score -= c.includes("money") ? 80 : 25;                              // managers fill gaps; never take a tipped money shift from staff
+  }
+  for (const p of ppl) { const pr = per[p.id];
+    if (p.minH && pr.h < +p.minH) score -= 3 * (+p.minH - pr.h);
+    if (pr.h > S.biz.otWeekly) score -= 60 * (pr.h - S.biz.otWeekly);
+  }
+  const weight = {weekend: 5, close: 3, open: 2, money: 6 * (1 - sw) + 1, holiday: 6};
+  for (const k of Object.keys(weight)) {
+    const tot = ppl.map(p => (L[p.id]?.[k] || 0) + per[p.id][k]), mean = tot.reduce((a, b) => a + b, 0) / (tot.length || 1);
+    tot.forEach(v => score -= weight[k] * (v - mean) ** 2);
+  }
+  if (explain) return {score, per};
+  return score;
+}
+
+// The reasons behind one pick, in plain words.
+function reasons(p, sh, A, L) {
+  const out = [], c = fairCats(sh), sen = senRank(), others = mine(A, p.id, sh), h = others.reduce((t, o) => t + hrs(o), 0);
+  if (c.includes("money")) { const y = yearsWith(p); if ((sen[p.id] ?? 0) >= .6) out.push(`seniority (${y >= 1 ? Math.floor(y) + " yr" : "here " + Math.round(y * 12) + " mo"})`); }
+  for (const k of ["weekend", "close", "money", "holiday"]) if (c.includes(k) && inPool(p)) {
+    const ppl = S.people.filter(inPool), mean = ppl.reduce((t, q) => t + (L[q.id]?.[k] || 0), 0) / (ppl.length || 1), mineN = L[p.id]?.[k] || 0;
+    if (mineN < mean - .4) out.push(`fewer ${CATS[k]} lately (${mineN} vs ${Math.round(mean * 10) / 10} avg)`);
+    else if (mineN > mean + .4 && k !== "money") out.push(`has had more ${CATS[k]} (${mineN})`);
+  }
+  if (p.minH && h < +p.minH) out.push(`wants ${p.minH}+ h (has ${Math.round(h)})`);
+  if (c.includes("holiday") && p.holidayYes) out.push("volunteered for holidays");
+  if (p.prefer === "nights" && isNight(sh)) out.push("likes nights"); if (p.prefer === "days" && !isNight(sh)) out.push("likes days");
+  if (p.backup) out.push("back burner: only because nobody else fits");
+  if (p.manager) out.push("manager filling in: nobody else fits as well");
+  const off = offOn(p, sh.date); if (off && off.status === "asked") out.push("⚠ has a time-off request in for this day");
+  return out.length ? out : ["fits every rule; spreads the work evenly"];
+}
+
+// ---------------------------------------------------------------- Fill fairly
+function fill() {
+  const wk = W(), A = wk.shifts, L = ledger(week);
+  A.forEach(sh => { if (!sh.locked) { sh.pid = null; sh.why = null; } });
+  let rnd = 7 + dn(week); const rand = () => (rnd = (rnd * 16807) % 2147483647) / 2147483647;
+  const cands = (sh, b) => S.people.filter(p => !why_not(p, sh, A, {backups: b}));
+  // 1. hardest shifts first: fewest people who can take them, money shifts break ties
+  let open = A.filter(s => !s.pid);
+  while (open.length) {
+    open.forEach(s => s._n = cands(s, false).length);
+    open.sort((x, y) => (x._n || 99) - (y._n || 99) || (y.money ? 1 : 0) - (x.money ? 1 : 0));
+    const sh = open.shift(); let list = cands(sh, false); if (!list.length) list = cands(sh, true);
+    if (!list.length) continue;
+    let best = null, bs = -Infinity;
+    for (const p of list) { sh.pid = p.id; const v = objective(A, L) + rand() * .01; if (v > bs) { bs = v; best = p; } }
+    sh.pid = best.id;
+  }
+  // 2. polish: try moving and trading shifts while the week gets fairer
+  let cur = objective(A, L); const free = A.filter(s => !s.locked);
+  for (let it = 0; it < 2500 && free.length; it++) {
+    const a = free[Math.floor(rand() * free.length)];
+    if (rand() < .5) {                                     // give it to someone else
+      const p = S.people[Math.floor(rand() * S.people.length)], old = a.pid; if (!p || p.id === old) continue;
+      if (why_not(p, a, A, {backups: !old})) continue;
+      a.pid = p.id; const v = objective(A, L); if (v >= cur) cur = v; else a.pid = old;
+    } else {                                               // trade two people
+      const b = free[Math.floor(rand() * free.length)]; if (a === b || a.pid === b.pid || !a.pid || !b.pid) continue;
+      const pa = a.pid, pb = b.pid; a.pid = pb; b.pid = pa;
+      if (why_not(P(pb), a, A, {backups: true}) || why_not(P(pa), b, A, {backups: true})) { a.pid = pa; b.pid = pb; continue; }
+      const v = objective(A, L); if (v >= cur) cur = v; else { a.pid = pa; b.pid = pb; }
+    }
+  }
+  A.forEach(sh => { delete sh._n; if (sh.pid && !sh.locked) sh.why = reasons(P(sh.pid), sh, A, L); });
+}
+
+// ---------------------------------------------------------------- what needs a look this week
+function flags() {
+  const A = W().shifts, out = [], L = ledger(week);
+  const empty = A.filter(s => !s.pid); if (empty.length) out.push(["b", `${empty.length} shift${empty.length > 1 ? "s have" : " has"} nobody`, empty[0]]);
+  for (const sh of A) if (sh.pid) { const p = P(sh.pid); if (!p) continue; const r = why_not(p, sh, A, {backups: true}); if (r) out.push(["w", `${p.name}, ${nice(sh.date)} ${fmtT(tm(sh.start))}: ${r}`, sh]);
+    const off = offOn(p, sh.date); if (off && off.status === "asked") out.push(["w", `${p.name} asked for ${nice(sh.date)} off (not decided yet)`, sh]); }
+  for (const p of S.people) { const h = A.filter(s => s.pid === p.id).reduce((t, s) => t + hrs(s), 0);
+    if (h > S.biz.otWeekly) out.push(["w", `${p.name}: ${Math.round(h)} h, overtime past ${S.biz.otWeekly}`]);
+    if (p.minH && h < +p.minH && !p.backup && p.active !== false && A.length) out.push(["i", `${p.name}: ${Math.round(h)} h, wants ${p.minH}+`]); }
+  for (const role of S.roles) { const n = S.people.filter(p => p.backup && p.active !== false && (p.roles || []).includes(role.id)).length;
+    if (n < S.biz.backupsWanted && S.people.some(p => (p.roles || []).includes(role.id))) out.push(["i", `${role.name}: ${n} on the back burner (aim for ${S.biz.backupsWanted})`]); }
+  const wk = W(); if (!wk.posted && A.length) { const lead = dn(week) - dn(today()); if (lead < S.biz.postDays) out.push([lead < 3 ? "b" : "w", `Not posted yet, and the week starts ${lead <= 0 ? "now" : "in " + lead + " day" + (lead > 1 ? "s" : "")}`]); }
+  return out;
+}
+
+// ---------------------------------------------------------------- screens
+const PAGES = [["week", "This week"], ["people", "People"], ["timeoff", "Time off"], ["holidays", "Holidays"], ["fair", "Fairness"], ["tips", "Tips"], ["setup", "Setup"]];
+const HELP = {
+  week: "Build the week: <b>Start from template</b> lays out the usual shifts, <b>Fill fairly</b> picks people without breaking anyone's rules, and every pick says why. Click any shift to change it, lock it, trade it or handle a call-out. <b>Post</b> when it's ready: the earlier, the better (the notice score keeps track).",
+  people: "One life card per person: when they can work, their other job or school, special needs as rules (the reason stays private), wanted hours, roles, and seniority. <b>Back burner</b> people are never scheduled on their own; they're the first call when someone's sick or away.",
+  timeoff: "Vacations and days off. Requests from the staff app, or plain emails and texts, come in with <b>📥 From email or text</b>. A request that's still waiting is respected as much as possible; an approved one is a hard rule. Approving shows what it does to the schedule first.",
+  holidays: "Holidays throw everyone into chaos, so they're planned here: how many extra people each one needs, and who worked the last ones, so they rotate. People can volunteer for holidays (or ask to skip them) on their life card.",
+  fair: "Who's had what over the last 8 weeks (holidays: 12 months). Fill fairly evens these out, except money shifts, where seniority counts as much as you set in Setup.",
+  tips: "Split the week's tips by hours worked. Managers and supervisors are never in the pool. Also checks Hawaii's tip credit rule.",
+  setup: "Your business: roles, the usual weekly shifts (the template), rest between shifts, how much seniority counts for the money shifts, and how many back-burner people you want per role."};
+function draw() {
+  $("#tabs").innerHTML = PAGES.map(([k, n]) => `<button class="${page === k ? "on" : ""}" data-p="${k}">${n}</button>`).join("");
+  $$("#tabs button").forEach(b => b.onclick = () => { page = b.dataset.p; draw(); });
+  week ||= weekOf(ds(dn(today()) + 7));
+  const f = {week: drawWeek, people: drawPeople, timeoff: drawTimeoff, holidays: drawHolidays, fair: drawFair, tips: drawTips, setup: drawSetup}[page];
+  if (!S.roles.length && page !== "setup") { $("#main").innerHTML = `<div class="card"><h2>Welcome to Shifts 👋</h2><p>Fair schedules, posted early, with every pick explained. Start with your roles and usual shifts, or try it with a sample bar first.</p><div class="row"><button class="p" id="go">Set up my business</button><button id="demo">Try it with a sample bar</button></div></div>`; $("#go").onclick = () => { page = "setup"; draw(); }; $("#demo").onclick = sample; return; }
+  f();
+}
+const dlg = (html, onReady) => { const d = document.createElement("div"); d.className = "dlg"; d.innerHTML = `<div>${html}</div>`; d.onclick = e => { if (e.target === d) d.remove(); }; document.body.append(d); onReady?.(d); return d; };
+const chip = (p, sh) => p ? `<span class="who">${esc(p.name)}</span>${p.backup ? ' <span class="pill w">back burner</span>' : ""}` : `<span class="who">Nobody yet</span>`;
+
+// ---- this week
+function drawWeek() {
+  const wk = W(), days = weekDays(week), A = wk.shifts, fl = flags();
+  const lead = wk.posted ? dn(week) - dn(wk.posted) : null;
+  $("#main").innerHTML = `
+  <div class="card noprint"><div class="row">
+    <button id="prev">◀</button><b style="font-size:16px">Week of ${nice(week)}</b><button id="next">▶</button><button class="g" id="thisw">This week</button>
+    <span class="sp"></span>
+    ${wk.posted ? `<span class="pill ${lead >= S.biz.postDays ? "o" : lead >= 7 ? "w" : "b"}">Posted ${nice(wk.posted)} · ${lead} day${lead === 1 ? "" : "s"} ahead</span>` : `<span class="pill w">Not posted</span>`}
+  </div><div class="row" style="margin-top:8px">
+    <button id="tpl">📋 Start from template</button><button class="p" id="fill">✨ Fill fairly</button><button id="add">+ Shift</button>
+    <button id="post">📣 ${wk.posted ? "Post again" : "Post"}</button><button id="print">🖨 Poster</button><button id="staff">📲 Send to staff</button><button id="text">💬 Text everyone</button><button id="pay">💵 Hours to Payroll</button>
+  </div></div>
+  ${fl.length ? `<div class="card noprint"><h2>Needs a look <span class="dim sm">${fl.length}</span></h2><ul class="flags" style="margin:0;padding-left:18px">${fl.slice(0, 14).map(([k, t]) => `<li><span class="pill ${k === "b" ? "b" : k === "w" ? "w" : ""}">${k === "b" ? "fix" : k === "w" ? "check" : "note"}</span> ${esc(t)}</li>`).join("")}</ul></div>` : A.length ? `<div class="card noprint"><span class="pill o">✓ Every shift filled, every rule kept</span></div>` : ""}
+  <div class="card"><div class="wk"><table class="grid"><tr><th></th>${days.map(d => `<th class="${holidayOn(d) ? "hol" : ""}">${nice(d)}${holidayOn(d) ? `<br>🎉 ${esc(holidayOn(d).name)}` : ""}</th>`).join("")}</tr>
+  ${S.roles.map(r => `<tr><td class="rl"><span style="color:${r.color || "inherit"}">●</span> ${esc(r.name)}</td>${days.map(d => `<td>${A.filter(s => s.role === r.id && s.date === d).sort((a, b) => tm(a.start) - tm(b.start)).map(sh => shBtn(sh)).join("")}</td>`).join("")}</tr>`).join("")}
+  </table></div>
+  <div class="daylist">${days.map(d => `<h2>${nice(d)}${holidayOn(d) ? " 🎉 " + esc(holidayOn(d).name) : ""}</h2>${A.filter(s => s.date === d).sort((a, b) => tm(a.start) - tm(b.start)).map(sh => shBtn(sh, true)).join("") || '<p class="dim sm">No shifts</p>'}`).join("")}</div>
+  ${A.length ? "" : `<p class="dim">No shifts yet. <b>Start from template</b> lays out your usual week.</p>`}</div>
+  <div class="card"><h2>Hours this week</h2><div class="ppl">${S.people.filter(p => p.active !== false).map(p => { const h = A.filter(s => s.pid === p.id).reduce((t, s) => t + hrs(s), 0); return `<div class="sm"><b>${esc(p.name)}</b> ${Math.round(h * 10) / 10} h${p.minH || p.maxH ? ` <span class="dim">(wants ${p.minH || 0}–${p.maxH || "∞"})</span>` : ""}${p.backup ? ' <span class="pill w">back burner</span>' : ""}</div>`; }).join("")}</div></div>`;
+  $("#prev").onclick = () => { week = ds(dn(week) - 7); draw(); }; $("#next").onclick = () => { week = ds(dn(week) + 7); draw(); };
+  $("#thisw").onclick = () => { week = weekOf(today()); draw(); };
+  $("#tpl").onclick = () => { if (A.length && !confirm("Replace this week's shifts with the template? (Undo brings them back.)")) return; step(); fromTemplate(); draw(); toast("Laid out from the template"); };
+  $("#fill").onclick = () => { if (!A.length) return toast("Lay out the shifts first: Start from template"); step(); const t0 = performance.now(); fill(); save(); draw(); toast(`Filled in ${Math.round(performance.now() - t0)} ms. Click any shift to see why.`); };
+  $("#add").onclick = () => { step(); const sh = {id: uid(), date: days[0], role: S.roles[0].id, start: "17:00", end: "23:00", pid: null}; A.push(sh); save(); shiftDlg(sh); };
+  $("#post").onclick = () => { step(); wk.posted = today(); save(); draw(); const l = dn(week) - dn(today()); toast(l >= S.biz.postDays ? `Posted ${l} days ahead. Your team will love you. 🙌` : `Posted ${l} day${l === 1 ? "" : "s"} ahead. Aim for ${S.biz.postDays}.`); };
+  $("#print").onclick = poster; $("#text").onclick = textAll; $("#staff").onclick = sendStaff; $("#pay").onclick = toPayroll;
+  $$("[data-sh]").forEach(b => b.onclick = () => shiftDlg(A.find(s => s.id === b.dataset.sh)));
+}
+function shBtn(sh, wide) {
+  const p = P(sh.pid), bad = sh.pid && p && why_not(p, sh, W().shifts, {backups: true});
+  return `<button class="sh ${sh.pid ? "" : "empty"} ${sh.locked ? "lock" : ""} ${sh.money ? "money" : ""} ${bad ? "flag" : ""} ${sh.holiday ? "hol" : ""}" data-sh="${sh.id}" title="${esc((sh.why || []).join("; "))}">
+    ${wide ? `<span class="t">${esc(R(sh.role)?.name || "")} · </span>` : ""}${chip(p)}<br><span class="t">${fmtT(tm(sh.start))}–${fmtT(tm(sh.end))}${sh.locked ? " · 🔒" : ""}</span></button>`;
+}
+function fromTemplate() {
+  const wk = W(); wk.shifts = [];
+  for (const d of weekDays(week)) {
+    for (const t of S.template) if ((t.days || []).includes(dow(d))) for (let i = 0; i < (+t.count || 1); i++) wk.shifts.push({id: uid(), date: d, role: t.role, start: t.start, end: t.end, money: !!t.money, pid: null});
+    const h = holidayOn(d);
+    if (h && +h.extra > 0) { const base = wk.shifts.filter(s => s.date === d).sort((a, b) => span(b).b - span(a).b);
+      for (let i = 0; i < +h.extra && base.length; i++) { const b = base[i % base.length]; wk.shifts.push({id: uid(), date: d, role: b.role, start: b.start, end: b.end, money: !!h.money || b.money, holiday: true, pid: null}); } }
+  }
+}
+
+// ---- one shift: who could take it, why, call-outs, trades
+function shiftDlg(sh) {
+  const A = W().shifts, L = ledger(week), cur = P(sh.pid);
+  const rank = backups => S.people.filter(p => p.active !== false).map(p => {
+    const r = why_not(p, sh, A, {backups: true}); const old = sh.pid; sh.pid = p.id; const v = r ? -1e9 : objective(A, L); sh.pid = old;
+    return {p, r, v}; }).sort((a, b) => b.v - a.v);
+  const list = rank();
+  const d = dlg(`<h3>${esc(R(sh.role)?.name || "Shift")} · ${nice(sh.date)} ${fmtT(tm(sh.start))}–${fmtT(tm(sh.end))}</h3>
+    <div class="row sm">${cats(sh).map(c => `<span class="pill ${c === "money" || c === "holiday" ? "gd" : ""}">${CATS[c]}</span>`).join("")} <span class="dim">${Math.round(hrs(sh) * 10) / 10} h</span></div>
+    ${cur ? `<p>On it: <b>${esc(cur.name)}</b>${sh.why ? `<br><span class="dim sm">Why: ${esc(sh.why.join("; "))}</span>` : ""}</p>` : `<p class="pill b">Nobody on this shift</p>`}
+    <div class="row">${cur ? `<button id="co">📞 ${esc(cur.name)} called out</button><button id="trade">↔ Trade with another shift</button>` : ""}<button id="lock">${sh.locked ? "🔓 Unlock" : "🔒 Lock (Fill leaves it alone)"}</button><button id="edit">✏️ Edit times</button><button id="del">🗑 Remove shift</button></div>
+    <h3 style="margin-top:14px">${cur ? "Or give it to" : "Who can take it"} <span class="dim sm">best first</span></h3>
+    <div id="cands">${list.map(({p, r}) => `<div class="cand ${r ? "no" : ""}"><b style="min-width:110px">${esc(p.name)}</b><span class="why">${r ? "✕ " + esc(r) : esc(reasons(p, sh, A, L).join("; "))}</span>
+      ${p.phone ? `<a href="sms:${esc(p.phone)}?&body=${encodeURIComponent(`Hi ${p.name}, can you take ${R(sh.role)?.name || "a shift"} ${nice(sh.date)} ${fmtT(tm(sh.start))}-${fmtT(tm(sh.end))}?`)}"><button>💬 Ask</button></a>` : ""}
+      <button data-give="${p.id}">${r ? "Use anyway" : "Give it"}</button></div>`).join("")}</div>
+    <div class="row" style="margin-top:10px"><span class="sp"></span><button id="close">Close</button></div>`);
+  d.querySelector("#close").onclick = () => d.remove();
+  d.querySelector("#lock").onclick = () => { step(); sh.locked = !sh.locked; save(); d.remove(); draw(); };
+  d.querySelector("#del").onclick = () => { step(); W().shifts = A.filter(s => s !== sh); save(); d.remove(); draw(); };
+  d.querySelector("#edit").onclick = () => { d.remove(); editShift(sh); };
+  d.querySelectorAll("[data-give]").forEach(b => b.onclick = () => { const p = P(b.dataset.give), r = why_not(p, sh, A, {backups: true});
+    if (r && !confirm(`${p.name}: ${r}. Use anyway?`)) return; step(); sh.pid = p.id; sh.why = r ? ["chosen by hand (" + r + ")"] : ["chosen by hand"]; save(); d.remove(); draw(); });
+  const co = d.querySelector("#co"); if (co) co.onclick = () => { step(); S.callouts.push({date: today(), shift: sh.date, pid: sh.pid, role: sh.role}); (sh.out ||= []).push(sh.pid); sh.pid = null; sh.why = null; save(); d.remove(); draw(); toast("Logged. Here's who can cover:"); shiftDlg(sh); };
+  const tr = d.querySelector("#trade"); if (tr) tr.onclick = () => { d.remove(); tradeDlg(sh); };
+}
+function editShift(sh) {
+  const d = dlg(`<h3>Edit shift</h3><div class="fld">
+    <label>Day</label><select id="d">${weekDays(week).map(x => `<option value="${x}" ${x === sh.date ? "selected" : ""}>${nice(x)}</option>`).join("")}</select>
+    <label>Role</label><select id="r">${S.roles.map(r => `<option value="${r.id}" ${r.id === sh.role ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select>
+    <label>Starts</label><input type="time" id="s" value="${sh.start}"><label>Ends</label><input type="time" id="e" value="${sh.end}">
+    <label>Money shift</label><label><input type="checkbox" id="m" ${sh.money ? "checked" : ""}> a big-tip shift (seniority counts)</label></div>
+    <div class="row"><span class="sp"></span><button id="x">Cancel</button><button class="p" id="ok">Save</button></div>`);
+  d.querySelector("#x").onclick = () => d.remove();
+  d.querySelector("#ok").onclick = () => { step(); Object.assign(sh, {date: d.querySelector("#d").value, role: d.querySelector("#r").value, start: d.querySelector("#s").value, end: d.querySelector("#e").value, money: d.querySelector("#m").checked}); save(); d.remove(); draw(); };
+}
+function tradeDlg(sh) {
+  const A = W().shifts, a = P(sh.pid);
+  const opts = A.filter(o => o !== sh && o.pid && o.pid !== sh.pid).map(o => { const b = P(o.pid); const old1 = sh.pid, old2 = o.pid; sh.pid = old2; o.pid = old1;
+    const r = (why_not(b, sh, A, {backups: true}) ? b.name + ": " + why_not(b, sh, A, {backups: true}) : "") || (why_not(a, o, A, {backups: true}) ? a.name + ": " + why_not(a, o, A, {backups: true}) : ""); sh.pid = old1; o.pid = old2; return {o, b, r}; });
+  const d = dlg(`<h3>Trade ${esc(a.name)}'s ${nice(sh.date)} shift</h3><p class="dim sm">Both people's rules are checked before anything changes.</p>
+    ${opts.map(({o, b, r}) => `<div class="cand ${r ? "no" : ""}"><b style="min-width:110px">${esc(b.name)}</b><span class="why">${esc(R(o.role)?.name)} ${nice(o.date)} ${fmtT(tm(o.start))}–${fmtT(tm(o.end))}${r ? " · ✕ " + esc(r) : ""}</span>${r ? "" : `<button data-t="${o.id}">Trade</button>`}</div>`).join("") || "<p>No other shifts to trade with.</p>"}
+    <div class="row"><span class="sp"></span><button id="x">Close</button></div>`);
+  d.querySelector("#x").onclick = () => d.remove();
+  d.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { const o = A.find(x => x.id === b.dataset.t); step(); const t = sh.pid; sh.pid = o.pid; o.pid = t; sh.why = o.why = ["traded"]; S.swaps.push({date: today(), a: sh.id, b: o.id}); save(); d.remove(); draw(); toast("Traded"); });
+}
+
+// ---- people
+function drawPeople() {
+  const sen = senRank(), bk = S.people.filter(p => p.backup && p.active !== false).length;
+  $("#main").innerHTML = `<div class="card"><div class="row"><h2 style="margin:0">People <span class="dim sm">${S.people.length}</span></h2><span class="sp"></span><span class="pill ${bk >= S.biz.backupsWanted ? "o" : "w"}">${bk} on the back burner</span><button class="p" id="add">+ Add person</button></div></div>
+  <div class="ppl">${S.people.slice().sort((a, b) => (a.active === false) - (b.active === false) || (a.hired || "9").localeCompare(b.hired || "9")).map(p => `<div class="pc" data-p="${p.id}" style="${p.active === false ? "opacity:.5" : ""}">
+    <b>${esc(p.name)}</b> ${p.backup ? '<span class="pill w">back burner</span>' : ""}${p.manager ? ' <span class="pill">manager</span>' : ""}${p.age && p.age !== "adult" ? ` <span class="pill b">${p.age}</span>` : ""}
+    <div class="sm dim">${(p.roles || []).map(r => esc(R(r)?.name)).join(", ") || "no roles yet"}${p.hired ? ` · ${yearsWith(p) >= 1 ? Math.floor(yearsWith(p)) + " yr" : Math.round(yearsWith(p) * 12) + " mo"}` : ""}</div>
+    <div class="row sm" style="margin-top:6px">${p.minH || p.maxH ? `<span class="pill">${p.minH || 0}–${p.maxH || "∞"} h</span>` : ""}${(p.blocks || []).map(b => `<span class="pill w">${esc(b.label || "other job")}</span>`).join("")}${p.noClopen ? '<span class="pill">no clopens</span>' : ""}${p.maxNights ? `<span class="pill">≤${p.maxNights} nights</span>` : ""}${p.latest ? `<span class="pill">done by ${fmtT(tm(p.latest))}</span>` : ""}${p.note ? '<span class="pill">🔒 private note</span>' : ""}</div>
+  </div>`).join("")}</div>`;
+  $("#add").onclick = () => { step(); const p = {id: uid(), name: "New person", roles: [], avail: [...Array(7)].map(() => ({mode: "any"})), blocks: [], active: true, hired: today()}; S.people.push(p); save(); personDlg(p); };
+  $$("[data-p]").forEach(c => c.onclick = () => personDlg(P(c.dataset.p)));
+}
+function personDlg(p) {
+  p.avail ||= [...Array(7)].map(() => ({mode: "any"})); p.blocks ||= [];
+  const d = dlg(`<h3>${esc(p.name)}'s life card</h3>
+    <div class="fld"><label>Name</label><input id="name" value="${esc(p.name)}"><label>Phone (for texts)</label><input id="phone" value="${esc(p.phone || "")}" placeholder="808 555 0123">
+    <label>Roles</label><div class="row">${S.roles.map(r => `<label><input type="checkbox" data-role="${r.id}" ${(p.roles || []).includes(r.id) ? "checked" : ""}> ${esc(r.name)}</label>`).join("")}</div>
+    <label>Started working here</label><input type="date" id="hired" value="${p.hired || ""}">
+    <label>Age</label><select id="age">${[["adult", "18 or over"], ["16-17", "16–17"], ["14-15", "14–15 (youth rules apply)"]].map(([v, n]) => `<option value="${v}" ${(p.age || "adult") === v ? "selected" : ""}>${n}</option>`).join("")}</select>
+    <label>Hours a week</label><div class="row">wants at least <input type="number" id="minH" value="${p.minH || ""}" style="width:70px"> at most <input type="number" id="maxH" value="${p.maxH || ""}" style="width:70px"></div>
+    <label>Limits</label><div class="row">max nights <input type="number" id="maxNights" value="${p.maxNights || ""}" style="width:60px"> max days <input type="number" id="maxDays" value="${p.maxDays || ""}" style="width:60px"> finish by <input type="time" id="latest" value="${p.latest || ""}"></div>
+    <label>Rules</label><div class="row"><label><input type="checkbox" id="noClopen" ${p.noClopen ? "checked" : ""}> no clopens (close then open)</label></div>
+    <label>Likes</label><select id="prefer">${[["", "either"], ["days", "days"], ["nights", "nights"]].map(([v, n]) => `<option value="${v}" ${(p.prefer || "") === v ? "selected" : ""}>${n}</option>`).join("")}</select>
+    <label>Holidays</label><select id="hol"><option value="">no preference</option><option value="yes" ${p.holidayYes ? "selected" : ""}>happy to work them (volunteer)</option><option value="no" ${p.holidayNo ? "selected" : ""}>would rather not</option></select>
+    <label>Back burner</label><label><input type="checkbox" id="backup" ${p.backup ? "checked" : ""}> only for call-outs, sickness and vacations</label>
+    <label>Pay</label><div class="row">$ <input type="number" step="0.01" id="rate" value="${p.rate || ""}" style="width:80px">/h <label><input type="checkbox" id="tipped" ${p.tipped ? "checked" : ""}> gets tips</label> <label><input type="checkbox" id="manager" ${p.manager ? "checked" : ""}> manager or supervisor</label></div>
+    <label>Private note</label><textarea id="note" rows="2" placeholder="Only you see this. The rules above are what the schedule uses.">${esc(p.note || "")}</textarea>
+    <label>Active</label><label><input type="checkbox" id="active" ${p.active !== false ? "checked" : ""}> works here now</label></div>
+    <h3>When they can work</h3><div class="av">${DOW.map((n, i) => { const a = p.avail[i] || {mode: "any"}; return `<b>${n}</b><select data-am="${i}"><option value="any" ${a.mode === "any" ? "selected" : ""}>any time</option><option value="times" ${a.mode === "times" ? "selected" : ""}>between</option><option value="none" ${a.mode === "none" ? "selected" : ""}>not available</option></select><span class="row">${`<input type="time" data-af="${i}" value="${a.f || "16:00"}"> – <input type="time" data-at="${i}" value="${a.t || "02:00"}">`}</span>`; }).join("")}</div>
+    <h3 style="margin-top:12px">Other job, school, childcare, church… <span class="dim sm">the schedule never touches these (plus 30 min to get there)</span></h3>
+    <div id="blocks">${p.blocks.map((b, j) => blockRow(b, j)).join("")}</div><button id="addb">+ Add one</button>
+    <div class="row" style="margin-top:14px"><button id="del">🗑 Delete</button><span class="sp"></span><button id="x">Cancel</button><button class="p" id="ok">Save</button></div>`);
+  d.querySelector("#addb").onclick = () => { const box = d.querySelector("#blocks"); box.insertAdjacentHTML("beforeend", blockRow({label: "Other job", days: [1, 2, 3, 4, 5], f: "08:00", t: "16:30"}, box.children.length)); };
+  d.querySelector("#blocks").onclick = e => { if (e.target.dataset.rmb !== undefined) e.target.closest(".brow").remove(); };
+  d.querySelector("#x").onclick = () => { d.remove(); draw(); };
+  d.querySelector("#del").onclick = () => { if (!confirm(`Delete ${p.name}? (Undo brings them back.)`)) return; step(); S.people = S.people.filter(q => q !== p); Object.values(S.weeks).forEach(w => w.shifts.forEach(s => { if (s.pid === p.id) s.pid = null; })); save(); d.remove(); draw(); };
+  d.querySelector("#ok").onclick = () => { step(); const v = id => d.querySelector("#" + id);
+    Object.assign(p, {name: v("name").value.trim() || "Someone", phone: v("phone").value.trim(), hired: v("hired").value, age: v("age").value, minH: v("minH").value, maxH: v("maxH").value, maxNights: v("maxNights").value, maxDays: v("maxDays").value,
+      latest: v("latest").value, noClopen: v("noClopen").checked, prefer: v("prefer").value, holidayYes: v("hol").value === "yes", holidayNo: v("hol").value === "no", backup: v("backup").checked, rate: v("rate").value, tipped: v("tipped").checked,
+      manager: v("manager").checked, note: v("note").value, active: v("active").checked, roles: [...d.querySelectorAll("[data-role]:checked")].map(x => x.dataset.role)});
+    p.avail = DOW.map((_, i) => ({mode: d.querySelector(`[data-am="${i}"]`).value, f: d.querySelector(`[data-af="${i}"]`).value, t: d.querySelector(`[data-at="${i}"]`).value}));
+    p.blocks = [...d.querySelectorAll(".brow")].map(r => ({label: r.querySelector("[data-bl]").value, days: [...r.querySelectorAll("[data-bd]:checked")].map(x => +x.dataset.bd), f: r.querySelector("[data-bf]").value, t: r.querySelector("[data-bt]").value}));
+    save(); d.remove(); draw(); toast("Saved " + esc(p.name)); };
+}
+const blockRow = (b, j) => `<div class="brow row" style="margin:4px 0"><input data-bl value="${esc(b.label || "")}" style="width:130px"> ${DOW.map((n, i) => `<label class="sm"><input type="checkbox" data-bd="${i}" ${(b.days || []).includes(i) ? "checked" : ""}>${n[0]}${n[1]}</label>`).join("")} <input type="time" data-bf value="${b.f}"> – <input type="time" data-bt value="${b.t}"> <button class="g" data-rmb>✕</button></div>`;
+
+// ---- time off
+function drawTimeoff() {
+  const list = S.timeoff.slice().sort((a, b) => a.from.localeCompare(b.from));
+  $("#main").innerHTML = `<div class="card"><div class="row"><h2 style="margin:0">Time off and vacations</h2><span class="sp"></span><button id="inbox">📥 From email or text</button><button class="p" id="add">+ Request</button></div></div>
+  <div class="card"><table class="lt"><tr><th>Who</th><th>When</th><th>What</th><th>Shifts it touches</th><th>Status</th><th></th></tr>
+  ${list.map(o => { const p = P(o.pid), hit = Object.values(S.weeks).flatMap(w => w.shifts).filter(s => s.pid === o.pid && s.date >= o.from && s.date <= o.to);
+    return `<tr><td>${esc(p?.name || "?")}</td><td>${nice(o.from)}${o.to !== o.from ? " – " + nice(o.to) : ""}</td><td>${esc(o.kind || "")}${o.note ? `<br><span class="dim sm">${esc(o.note)}</span>` : ""}</td>
+    <td>${hit.length ? `<span class="pill w">${hit.length} shift${hit.length > 1 ? "s" : ""} to cover</span>` : '<span class="dim sm">none</span>'}</td>
+    <td><span class="pill ${o.status === "ok" ? "o" : o.status === "no" ? "b" : "w"}">${o.status === "ok" ? "approved" : o.status === "no" ? "declined" : "waiting"}</span></td>
+    <td class="row">${o.status !== "ok" ? `<button data-ok="${o.id}">Approve</button>` : ""}${o.status !== "no" ? `<button data-no="${o.id}">Decline</button>` : ""}<button class="g" data-rm="${o.id}">✕</button></td></tr>`; }).join("") || '<tr><td colspan="6" class="dim">No requests yet.</td></tr>'}</table></div>`;
+  $("#inbox").onclick = inbox;
+  $("#add").onclick = () => { const d = dlg(`<h3>Time off</h3><div class="fld"><label>Who</label><select id="p">${S.people.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>
+    <label>From</label><input type="date" id="f" value="${today()}"><label>To</label><input type="date" id="t" value="${today()}">
+    <label>What</label><select id="k"><option>vacation</option><option>personal day</option><option>sick</option><option>family</option><option>school</option></select>
+    <label>Note</label><input id="n"><label>Status</label><select id="s"><option value="asked">waiting</option><option value="ok">approved</option></select></div>
+    <div class="row"><span class="sp"></span><button id="x">Cancel</button><button class="p" id="ok">Add</button></div>`);
+    d.querySelector("#x").onclick = () => d.remove();
+    d.querySelector("#ok").onclick = () => { const v = id => d.querySelector("#" + id).value; if (v("t") < v("f")) return toast("The end is before the start"); step(); S.timeoff.push({id: uid(), pid: v("p"), from: v("f"), to: v("t"), kind: v("k"), note: v("n"), status: v("s"), asked: today()}); save(); d.remove(); draw(); }; };
+  $$("[data-ok]").forEach(b => b.onclick = () => { const o = S.timeoff.find(x => x.id === b.dataset.ok), hit = Object.values(S.weeks).flatMap(w => w.shifts).filter(s => s.pid === o.pid && s.date >= o.from && s.date <= o.to);
+    if (hit.length && !confirm(`${P(o.pid)?.name} is on ${hit.length} shift${hit.length > 1 ? "s" : ""} then. Approve, and open those shifts up for cover?`)) return;
+    step(); o.status = "ok"; hit.forEach(s => { s.pid = null; s.why = null; }); save(); draw(); toast(hit.length ? `Approved. ${hit.length} shift${hit.length > 1 ? "s need" : " needs"} cover: Fill fairly or tap the shift.` : "Approved"); });
+  $$("[data-no]").forEach(b => b.onclick = () => { step(); S.timeoff.find(x => x.id === b.dataset.no).status = "no"; save(); draw(); });
+  $$("[data-rm]").forEach(b => b.onclick = () => { step(); S.timeoff = S.timeoff.filter(x => x.id !== b.dataset.rm); save(); draw(); });
+}
+
+// ---- holidays
+function usHolidays(y) {
+  const nth = (m, wd, n) => { const first = dn(`${y}-${String(m).padStart(2, "0")}-01`); const off = (wd - dow(ds(first)) + 7) % 7; return ds(first + off + 7 * (n - 1)); };
+  const last = (m, wd) => { const end = dn(`${y}-${String(m + 1).padStart(2, "0")}-01`) - 1; return ds(end - ((dow(ds(end)) - wd + 7) % 7)); };
+  return [[`${y}-01-01`, "New Year's Day", 1], [nth(2, 0, 2), "Super Bowl Sunday", 2], [`${y}-03-17`, "St. Patrick's Day", 2], [last(5, 1), "Memorial Day", 1], [`${y}-07-04`, "Fourth of July", 2],
+    [nth(9, 1, 1), "Labor Day", 1], [`${y}-10-31`, "Halloween", 2], [nth(11, 4, 4), "Thanksgiving", 0], [ds(dn(nth(11, 4, 4)) - 1), "Thanksgiving Eve", 2], [`${y}-12-24`, "Christmas Eve", 0], [`${y}-12-25`, "Christmas Day", 0], [`${y}-12-31`, "New Year's Eve", 3]];
+}
+function drawHolidays() {
+  const all = Object.values(S.weeks).flatMap(w => w.shifts);
+  $("#main").innerHTML = `<div class="card"><div class="row"><h2 style="margin:0">Holidays</h2><span class="sp"></span><button id="us">+ Add the usual US holidays</button><button class="p" id="add">+ Holiday</button></div>
+    <p class="dim sm">Extra people are added on top of the usual shifts when you lay the week out from the template. Who works each holiday rotates: people who worked the last ones are less likely to get the next.</p></div>
+  <div class="card"><table class="lt"><tr><th>Date</th><th>Holiday</th><th>Extra people</th><th>Money</th><th>Who worked it</th><th></th></tr>
+  ${S.holidays.slice().sort((a, b) => a.date.localeCompare(b.date)).map(h => `<tr><td>${nice(h.date)} ${h.date.slice(0, 4)}</td><td>${esc(h.name)}</td><td><input type="number" min="0" data-ex="${h.date}" value="${h.extra || 0}" style="width:60px"></td><td><input type="checkbox" data-mo="${h.date}" ${h.money ? "checked" : ""}></td>
+    <td class="sm">${[...new Set(all.filter(s => s.date === h.date && s.pid).map(s => P(s.pid)?.name))].map(esc).join(", ") || '<span class="dim">not scheduled yet</span>'}</td><td><button class="g" data-rm="${h.date}">✕</button></td></tr>`).join("") || '<tr><td colspan="6" class="dim">No holidays yet.</td></tr>'}</table></div>`;
+  $("#us").onclick = () => { const y = +(prompt("Which year?", today().slice(0, 4)) || 0); if (!y) return; step(); for (const [date, name, extra] of usHolidays(y)) if (!S.holidays.some(h => h.date === date)) S.holidays.push({date, name, extra, money: extra >= 2}); save(); draw(); };
+  $("#add").onclick = () => { const d = dlg(`<h3>Holiday</h3><div class="fld"><label>Date</label><input type="date" id="d" value="${today()}"><label>Name</label><input id="n"><label>Extra people</label><input type="number" id="e" value="1"><label>Money day</label><input type="checkbox" id="m"></div><div class="row"><span class="sp"></span><button id="x">Cancel</button><button class="p" id="ok">Add</button></div>`);
+    d.querySelector("#x").onclick = () => d.remove(); d.querySelector("#ok").onclick = () => { step(); S.holidays.push({date: d.querySelector("#d").value, name: d.querySelector("#n").value || "Holiday", extra: +d.querySelector("#e").value, money: d.querySelector("#m").checked}); save(); d.remove(); draw(); }; };
+  $$("[data-ex]").forEach(i => i.onchange = () => { step(); S.holidays.find(h => h.date === i.dataset.ex).extra = +i.value; save(); });
+  $$("[data-mo]").forEach(i => i.onchange = () => { step(); S.holidays.find(h => h.date === i.dataset.mo).money = i.checked; save(); });
+  $$("[data-rm]").forEach(b => b.onclick = () => { step(); S.holidays = S.holidays.filter(h => h.date !== b.dataset.rm); save(); draw(); });
+}
+
+// ---- fairness
+function drawFair() {
+  const L = ledger(ds(dn(week) + 7)), ppl = S.people.filter(inPool), keys = ["weekend", "close", "money", "holiday"];
+  const max = k => Math.max(1, ...ppl.map(p => L[p.id][k]));
+  const posted = Object.entries(S.weeks).filter(([, w]) => w.posted).map(([w, x]) => dn(w) - dn(x.posted));
+  const avg = posted.length ? Math.round(posted.reduce((a, b) => a + b, 0) / posted.length * 10) / 10 : null;
+  $("#main").innerHTML = `<div class="card"><h2>Fairness ledger <span class="dim sm">last 8 weeks up to the week of ${nice(week)} (holidays: 12 months)</span></h2>
+    <div class="row sm"><span class="pill ${avg === null ? "" : avg >= S.biz.postDays ? "o" : avg >= 7 ? "w" : "b"}">Notice score: ${avg === null ? "nothing posted yet" : `schedules posted ${avg} days ahead on average`}</span><span class="pill">${S.callouts.length} call-outs logged</span><span class="pill">${S.swaps.length} trades</span></div></div>
+  <div class="card wk"><table class="lt"><tr><th>Who</th><th>Here</th><th>Hours / wk</th>${keys.map(k => `<th>${CATS[k]}</th>`).join("")}</tr>
+  ${ppl.sort((a, b) => (a.hired || "9").localeCompare(b.hired || "9")).map(p => `<tr><td><b>${esc(p.name)}</b></td><td class="sm">${p.hired ? (yearsWith(p) >= 1 ? Math.floor(yearsWith(p)) + " yr" : Math.round(yearsWith(p) * 12) + " mo") : ""}</td><td>${Math.round(L[p.id].hours / 8 * 10) / 10}</td>
+    ${keys.map(k => `<td style="min-width:110px"><div class="row"><span style="width:22px">${L[p.id][k]}</span><div class="bar" style="flex:1"><i style="width:${L[p.id][k] / max(k) * 100}%;${k === "money" || k === "holiday" ? "background:var(--gold)" : ""}"></i></div></div></td>`).join("")}</tr>`).join("")}</table>
+  <p class="dim sm">Money shifts lean on seniority (set in Setup: now ${S.biz.seniority}%). Weekends, closes and holidays rotate evenly. Managers and back-burner people are fill-ins, so they aren't counted. A money shift's weekend and late close don't count as a burden: it's a reward.</p></div>`;
+}
+
+// ---- tips
+function drawTips() {
+  const A = W().shifts, wk = W(); wk.tips ||= {total: "", credit: false};
+  const pool = S.people.filter(p => p.tipped && !p.manager && A.some(s => s.pid === p.id)), h = p => A.filter(s => s.pid === p.id).reduce((t, s) => t + hrs(s), 0);
+  const H = pool.reduce((t, p) => t + h(p), 0), tot = +wk.tips.total || 0, cash = S.biz.minWage - S.biz.tipCredit;
+  $("#main").innerHTML = `<div class="card"><h2>Tip pool · week of ${nice(week)}</h2><div class="row">Total tips this week $ <input type="number" step="0.01" id="tot" value="${wk.tips.total}" style="width:120px">
+    <label><input type="checkbox" id="cr" ${wk.tips.credit ? "checked" : ""}> paying the tip credit wage ($${cash.toFixed(2)}/h)</label></div>
+    <p class="dim sm">Split by hours worked. Managers and supervisors are never in the pool. Mark who gets tips on each life card.</p></div>
+  <div class="card"><table class="lt"><tr><th>Who</th><th>Hours</th><th>Share</th><th>Tips / h</th>${wk.tips.credit ? "<th>Hawaii check</th>" : ""}</tr>
+  ${pool.map(p => { const sh = H ? tot * h(p) / H : 0, ph = h(p) ? sh / h(p) : 0, okc = cash + ph >= S.biz.minWage + S.biz.tipFloor;
+    return `<tr><td>${esc(p.name)}</td><td>${Math.round(h(p) * 10) / 10}</td><td><b>$${sh.toFixed(2)}</b></td><td>$${ph.toFixed(2)}</td>${wk.tips.credit ? `<td>${okc ? '<span class="pill o">ok</span>' : `<span class="pill b">pay full $${S.biz.minWage.toFixed(2)}: wage + tips must reach $${(S.biz.minWage + S.biz.tipFloor).toFixed(2)}/h</span>`}</td>` : ""}</tr>`; }).join("") || '<tr><td colspan="5" class="dim">Nobody marked "gets tips" is on this week.</td></tr>'}</table></div>`;
+  $("#tot").onchange = e => { step(); wk.tips.total = e.target.value; save(); draw(); };
+  $("#cr").onchange = e => { step(); wk.tips.credit = e.target.checked; save(); draw(); };
+}
+
+// ---- setup
+function drawSetup() {
+  const b = S.biz;
+  $("#main").innerHTML = `<div class="card"><h2>Your business</h2><div class="fld">
+    <label>Name</label><input id="bn" value="${esc(b.name)}" placeholder="Harbor Lights Bar">
+    <label>Week starts</label><select id="ws">${DOW.map((n, i) => `<option value="${i}" ${b.weekStart === i ? "selected" : ""}>${n}</option>`).join("")}</select>
+    <label>Rest between shifts</label><div class="row">at least <input type="number" id="mr" value="${b.minRest}" style="width:60px"> h · for "no clopens" people <input type="number" id="cr" value="${b.clopenRest}" style="width:60px"> h</div>
+    <label>Post schedules</label><div class="row"><input type="number" id="pd" value="${b.postDays}" style="width:60px"> days ahead (the goal)</div>
+    <label>Money shifts</label><div class="row" style="flex:1">rotate evenly <input type="range" id="sen" min="0" max="100" value="${b.seniority}" style="flex:1"> seniority decides <b id="senv">${b.seniority}%</b></div>
+    <label>Back burner</label><div class="row">keep <input type="number" id="bw" value="${b.backupsWanted}" style="width:60px"> people per role ready for call-outs</div>
+    <label>Overtime after</label><div class="row"><input type="number" id="ot" value="${b.otWeekly}" style="width:60px"> h a week</div>
+    <label>Hawaii wages</label><div class="row">minimum $<input type="number" step="0.01" id="mw" value="${b.minWage}" style="width:80px"> tip credit $<input type="number" step="0.01" id="tc" value="${b.tipCredit}" style="width:70px"></div></div></div>
+  <div class="card"><div class="row"><h2 style="margin:0">Roles</h2><span class="sp"></span><button id="addr">+ Role</button></div>
+    ${S.roles.map(r => `<div class="row" style="margin:6px 0"><input type="color" data-rc="${r.id}" value="${r.color || "#0f6e6e"}" style="width:40px;padding:0"><input data-rn="${r.id}" value="${esc(r.name)}"><button class="g" data-rr="${r.id}">✕</button></div>`).join("")}</div>
+  <div class="card"><div class="row"><h2 style="margin:0">Usual week (template)</h2><span class="sp"></span><button id="addt" ${S.roles.length ? "" : "disabled"}>+ Shift</button></div>
+    <p class="dim sm">Each line is a shift that repeats on the days ticked. "$" marks a money shift (big tips: seniority counts).</p>
+    ${S.template.map(t => `<div class="row" style="margin:6px 0"><select data-tr="${t.id}">${S.roles.map(r => `<option value="${r.id}" ${r.id === t.role ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select>
+      <input type="time" data-ts="${t.id}" value="${t.start}"> – <input type="time" data-te="${t.id}" value="${t.end}"> × <input type="number" min="1" data-tn="${t.id}" value="${t.count || 1}" style="width:55px">
+      ${DOW.map((n, i) => `<label class="sm"><input type="checkbox" data-td="${t.id}" data-i="${i}" ${(t.days || []).includes(i) ? "checked" : ""}>${n[0]}${n[1]}</label>`).join("")}
+      <label class="sm"><input type="checkbox" data-tm="${t.id}" ${t.money ? "checked" : ""}> $</label><button class="g" data-tx="${t.id}">✕</button></div>`).join("") || '<p class="dim">No shifts yet.</p>'}</div>
+  <div class="card"><h2>📲 Staff app</h2><p class="dim sm">Your team sees their shifts on their phones and asks for days off. The schedule travels inside the link, locked with the team code: give the code to your staff in person or by text, never in the same message as the link.</p><div class="fld">
+    <label>Team code</label><div class="row"><input id="tcode" value="${esc(b.teamCode)}" placeholder="pick one" style="width:200px"><button id="tgen">🎲 Make one</button></div>
+    <label>Requests go to (email)</label><input id="memail" value="${esc(b.mgrEmail)}" placeholder="manager@yourbar.com">
+    <label>…or text (phone)</label><input id="mphone" value="${esc(b.mgrPhone)}" placeholder="808 555 0100">
+    <label>Staff can see</label><label><input type="checkbox" id="steam" ${b.showTeam ? "checked" : ""}> the whole team's schedule (not just their own)</label>
+    <label>Staff app address</label><input id="surl" value="${esc(b.staffUrl)}"></div>
+    <p class="dim sm">The address only delivers the empty app; no schedule or name is ever stored there.</p></div>
+  <div class="card"><h2>Keep it safe</h2><div class="row"><button id="bak">⬇ Backup file</button><button id="res">⬆ Restore</button><button id="demo">Load the sample bar</button><button id="wipe">Start over</button></div>
+    <p class="dim sm">Everything lives in this browser on this computer. Make a backup now and then.</p></div>`;
+  const set = (id, k, num = true) => $("#" + id).onchange = e => { step(); b[k] = num ? +e.target.value : e.target.value; save(); draw(); };
+  set("bn", "name", false); set("ws", "weekStart"); set("mr", "minRest"); set("cr", "clopenRest"); set("pd", "postDays"); set("sen", "seniority"); set("bw", "backupsWanted"); set("ot", "otWeekly"); set("mw", "minWage"); set("tc", "tipCredit");
+  set("tcode", "teamCode", false); set("memail", "mgrEmail", false); set("mphone", "mgrPhone", false); set("surl", "staffUrl", false);
+  $("#steam").onchange = e => { step(); b.showTeam = e.target.checked; save(); };
+  $("#tgen").onclick = () => { const W1 = ["aloha", "surf", "reef", "palm", "lava", "moon", "kona", "mango", "wave", "tiki", "shaka", "coral", "sunny", "breeze", "ohana", "pua"]; const r = () => W1[crypto.getRandomValues(new Uint32Array(1))[0] % W1.length]; step(); b.teamCode = `${r()}-${r()}-${10 + crypto.getRandomValues(new Uint32Array(1))[0] % 90}`; save(); draw(); };
+  $("#sen").oninput = e => $("#senv").textContent = e.target.value + "%";
+  $("#addr").onclick = () => { step(); S.roles.push({id: uid(), name: "New role", color: "#0f6e6e"}); save(); draw(); };
+  $$("[data-rn]").forEach(i => i.onchange = () => { step(); R(i.dataset.rn).name = i.value; save(); });
+  $$("[data-rc]").forEach(i => i.onchange = () => { step(); R(i.dataset.rc).color = i.value; save(); });
+  $$("[data-rr]").forEach(x => x.onclick = () => { if (!confirm("Remove this role?")) return; step(); S.roles = S.roles.filter(r => r.id !== x.dataset.rr); save(); draw(); });
+  $("#addt").onclick = () => { step(); S.template.push({id: uid(), role: S.roles[0].id, start: "17:00", end: "23:00", count: 1, days: [1, 2, 3, 4, 5, 6, 0], money: false}); save(); draw(); };
+  const T = id => S.template.find(t => t.id === id);
+  $$("[data-tr]").forEach(i => i.onchange = () => { step(); T(i.dataset.tr).role = i.value; save(); });
+  $$("[data-ts]").forEach(i => i.onchange = () => { step(); T(i.dataset.ts).start = i.value; save(); });
+  $$("[data-te]").forEach(i => i.onchange = () => { step(); T(i.dataset.te).end = i.value; save(); });
+  $$("[data-tn]").forEach(i => i.onchange = () => { step(); T(i.dataset.tn).count = +i.value; save(); });
+  $$("[data-tm]").forEach(i => i.onchange = () => { step(); T(i.dataset.tm).money = i.checked; save(); });
+  $$("[data-td]").forEach(i => i.onchange = () => { step(); const t = T(i.dataset.td); t.days = DOW.map((_, k) => k).filter(k => document.querySelector(`[data-td="${t.id}"][data-i="${k}"]`).checked); save(); });
+  $$("[data-tx]").forEach(x => x.onclick = () => { step(); S.template = S.template.filter(t => t.id !== x.dataset.tx); save(); draw(); });
+  $("#bak").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], {type: "application/json"})); a.download = `Shifts backup ${today()}.json`; a.click(); };
+  $("#res").onclick = () => { const i = document.createElement("input"); i.type = "file"; i.accept = ".json"; i.onchange = async () => { try { const d = JSON.parse(await i.files[0].text()); if (!d.people) throw 0; step(); S = {...blank(), ...d}; save(); draw(); toast("Restored"); } catch { toast("That isn't a Shifts backup"); } }; i.click(); };
+  $("#demo").onclick = () => { if (S.people.length && !confirm("Replace everything with the sample bar? (Undo brings yours back.)")) return; sample(); };
+  $("#wipe").onclick = () => { if (!confirm("Start over with nothing? (Undo brings it back.)")) return; step(); S = blank(); save(); draw(); };
+}
+
+// ---- posting: the back-wall poster, texts, payroll
+function myWeek(p) { return W().shifts.filter(s => s.pid === p.id).sort((a, b) => span(a).a - span(b).a); }
+function poster() {
+  const days = weekDays(week), ppl = S.people.filter(p => p.active !== false && myWeek(p).length);
+  const html = `<div class="card"><div class="row noprint"><button id="back">◀ Back</button><button class="p" id="pr">🖨 Print</button></div>
+    <h2 style="font-size:22px">${esc(S.biz.name || "Schedule")} · week of ${nice(week)}</h2><p class="dim">${W().posted ? "Posted " + nice(W().posted) : "Draft, not posted yet"}</p>
+    <table class="lt"><tr><th>Who</th>${days.map(d => `<th>${nice(d)}${holidayOn(d) ? " 🎉" : ""}</th>`).join("")}<th>Hours</th></tr>
+    ${ppl.map(p => `<tr><td><b>${esc(p.name)}</b></td>${days.map(d => `<td>${myWeek(p).filter(s => s.date === d).map(s => `${fmtT(tm(s.start))}–${fmtT(tm(s.end))}<br><span class="dim sm">${esc(R(s.role)?.name || "")}</span>`).join("<br>")}</td>`).join("")}<td>${Math.round(myWeek(p).reduce((t, s) => t + hrs(s), 0) * 10) / 10}</td></tr>`).join("")}</table>
+    ${W().shifts.some(s => !s.pid) ? `<p class="pill b">Still open: ${W().shifts.filter(s => !s.pid).map(s => `${nice(s.date)} ${fmtT(tm(s.start))} ${esc(R(s.role)?.name || "")}`).join(", ")}</p>` : ""}</div>`;
+  $("#main").innerHTML = html; $("#back").onclick = draw; $("#pr").onclick = () => print();
+}
+function shiftText(p) { const m = myWeek(p); return `Hi ${p.name}! Your shifts for the week of ${nice(week)}${S.biz.name ? " at " + S.biz.name : ""}: ` + (m.length ? m.map(s => `${nice(s.date)} ${fmtT(tm(s.start))}-${fmtT(tm(s.end))} (${R(s.role)?.name || ""})`).join(", ") : "none this week") + "."; }
+function textAll() {
+  const ppl = S.people.filter(p => p.active !== false && (myWeek(p).length || !p.backup));
+  const d = dlg(`<h3>Text everyone their shifts</h3><p class="dim sm">Each button opens a text on this device with their week filled in. Nothing is sent until you press send.</p>
+    ${ppl.map(p => `<div class="cand"><b style="min-width:110px">${esc(p.name)}</b><span class="why">${esc(shiftText(p))}</span>${p.phone ? `<a href="sms:${esc(p.phone)}?&body=${encodeURIComponent(shiftText(p))}"><button>💬 Text</button></a>` : '<span class="pill w">no phone</span>'}<button data-cp="${p.id}">Copy</button></div>`).join("")}
+    <div class="row"><span class="sp"></span><button id="x">Close</button></div>`);
+  d.querySelector("#x").onclick = () => d.remove();
+  d.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => { navigator.clipboard?.writeText(shiftText(P(b.dataset.cp))); toast("Copied"); });
+}
+async function toPayroll() {
+  const rows = S.people.map(p => { const h = myWeek(p).reduce((t, s) => t + hrs(s), 0); return {p, reg: Math.min(h, S.biz.otWeekly), ot: Math.max(0, h - S.biz.otWeekly)}; }).filter(r => r.reg + r.ot > 0);
+  if (!rows.length) return toast("Nobody has hours this week yet");
+  const csv = "Name,Week of,Regular hours,Overtime hours\n" + rows.map(r => `"${r.p.name}",${week},${Math.round(r.reg * 100) / 100},${Math.round(r.ot * 100) / 100}`).join("\n");
+  let pay = null; try { pay = await new Promise(ok => { const q = indexedDB.open("secretary_payroll"); q.onsuccess = () => { try { const t = q.result.transaction("kv"), g = t.objectStore("kv").get("p"); g.onsuccess = () => ok({db: q.result, P: g.result}); g.onerror = () => ok(null); } catch { ok(null); } }; q.onerror = () => ok(null); }); } catch {}
+  const people = pay?.P?.people || [], match = r => people.find(x => x.name.trim().toLowerCase() === r.p.name.trim().toLowerCase());
+  const d = dlg(`<h3>Hours for the week of ${nice(week)}</h3><table class="lt"><tr><th>Who</th><th>Regular</th><th>Overtime</th><th>In Payroll</th></tr>
+    ${rows.map(r => `<tr><td>${esc(r.p.name)}</td><td>${Math.round(r.reg * 100) / 100}</td><td>${Math.round(r.ot * 100) / 100}</td><td>${match(r) ? '<span class="pill o">found</span>' : '<span class="pill w">not in Payroll</span>'}</td></tr>`).join("")}</table>
+    <p class="dim sm">${pay?.P ? "Send adds a draft pay run for this week to Secretary's Payroll tab (people matched by name; you check and finish it there)." : "Secretary's Payroll tab isn't set up on this computer yet, so save the hours as a spreadsheet instead."}</p>
+    <div class="row"><button id="csv">⬇ Save as spreadsheet (CSV)</button><span class="sp"></span><button id="x">Close</button>${pay?.P ? '<button class="p" id="send">Send to Payroll</button>' : ""}</div>`);
+  d.querySelector("#x").onclick = () => d.remove();
+  d.querySelector("#csv").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"})); a.download = `Hours week of ${week}.csv`; a.click(); };
+  const sb = d.querySelector("#send"); if (sb) sb.onclick = () => {
+    const P2 = pay.P; P2.runs ||= []; const pd = ds(dn(week) + 11);
+    P2.runs.push({id: uid(), start: week, end: ds(dn(week) + 6), payDate: pd, status: "draft", from: "Shifts",
+      lines: P2.people.filter(x => x.active !== false).map(x => { const r = rows.find(r => r.p.name.trim().toLowerCase() === x.name.trim().toLowerCase()); return {pid: x.id, hours: x.payType === "salary" ? 0 : r ? Math.round(r.reg * 100) / 100 : 0, ot: r ? Math.round(r.ot * 100) / 100 : 0, bonus: 0}; })});
+    const t = pay.db.transaction("kv", "readwrite"); t.objectStore("kv").put(P2, "p"); t.oncomplete = () => { d.remove(); toast("Sent. Open the Payroll tab to check and finish the run."); }; };
+}
+
+// ---- the staff app: the schedule locked into a link (after the #, so it never reaches any server)
+const b64u = a => { let s = ""; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+async function lockFor(code, obj) {
+  const z = new Uint8Array(await new Response(new Blob([JSON.stringify(obj)]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(code.trim().toLowerCase()), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({name: "PBKDF2", salt, iterations: 150000, hash: "SHA-256"}, base, {name: "AES-GCM", length: 256}, false, ["encrypt"]);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({name: "AES-GCM", iv}, key, z));
+  const all = new Uint8Array(28 + ct.length); all.set(salt); all.set(iv, 16); all.set(ct, 28); return b64u(all);
+}
+async function sendStaff() {
+  const b = S.biz;
+  if (!b.teamCode) { page = "setup"; draw(); return toast("First pick a team code (Setup › Staff app). Your staff need it to open the schedule.", 5000); }
+  if (!b.mgrEmail && !b.mgrPhone) toast("Tip: add your email or phone in Setup › Staff app, so day-off requests come to you.", 5000);
+  if (!W().posted && W().shifts.length) { if (!confirm("This week isn't posted yet. Post it now and send it?")) return; step(); W().posted = today(); }
+  const weeks = Object.keys(S.weeks).filter(w => S.weeks[w].posted && dn(w) + 6 >= dn(today())).sort().slice(0, 4);
+  if (!weeks.length) return toast("Nothing posted yet to send");
+  const sh = weeks.flatMap(w => S.weeks[w].shifts).map(x => [x.date, S.roles.findIndex(r => r.id === x.role), x.start, x.end, x.pid || "", holidayOn(x.date)?.name || ""]);
+  const people = S.people.filter(p => p.active !== false).map(p => ({i: p.id, n: p.name}));
+  const to = S.timeoff.filter(o => dn(o.to) >= dn(today()) - 7).map(o => ({p: o.pid, f: o.from, t: o.to, k: o.kind, s: o.status}));
+  const blob = await lockFor(b.teamCode, {v: 1, b: b.name, at: today(), weeks, people, roles: S.roles.map(r => r.name), sh, to, mgr: {email: b.mgrEmail, phone: b.mgrPhone}, all: !!b.showTeam});
+  const link = (b.staffUrl || "").replace(/#.*$/, "") + "#s1." + blob; save();
+  const msg = p => `Hi ${p.name}! Your schedule${b.name ? " for " + b.name : ""} (weeks of ${weeks.map(nice).join(", ")}) is ready: ${link}\nUse the team code I gave you. Add it to your home screen to keep it handy.`;
+  const ppl = S.people.filter(p => p.active !== false);
+  draw();
+  const d = dlg(`<h3>📲 Send the schedule to your staff</h3>
+    <p class="sm">The link holds the weeks of ${weeks.map(nice).join(", ")}, locked with your team code <b>${esc(b.teamCode)}</b> (${Math.round(link.length / 100) / 10}k characters). Send the link; give the code separately, in person or in a different text.</p>
+    <div class="row"><input value="${esc(link)}" readonly style="flex:1"><button id="cpl">Copy link</button><a href="${esc(link)}" target="_blank"><button>Preview</button></a></div>
+    <h3 style="margin-top:12px">Text each person</h3>${ppl.map(p => `<div class="cand"><b style="min-width:110px">${esc(p.name)}</b><span class="why">${p.phone ? esc(p.phone) : "no phone on their card"}</span>${p.phone ? `<a href="sms:${esc(p.phone)}?&body=${encodeURIComponent(msg(p))}"><button>💬 Text</button></a>` : ""}</div>`).join("")}
+    <div class="row" style="margin-top:10px"><a href="mailto:?subject=${encodeURIComponent("Schedule: weeks of " + weeks.map(nice).join(", "))}&body=${encodeURIComponent(msg({name: "everyone"}))}"><button>✉️ Email it</button></a><span class="sp"></span><button id="x">Close</button></div>`);
+  d.querySelector("#x").onclick = () => d.remove();
+  d.querySelector("#cpl").onclick = () => { navigator.clipboard?.writeText(link); toast("Link copied"); };
+  return link;
+}
+
+// ---- requests that came in by email or text: drop the email (.eml / Outlook .msg) or paste the text
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+function nextDate(m, d) { const t = today(), y = +t.slice(0, 4); let c = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`; if (dn(c) < dn(t) - 31) c = `${y + 1}` + c.slice(4); return c; }
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function parseRequests(text, fromName) {
+  const out = [], seen = new Set();
+  const flat = text.replace(/=\r?\n/g, "").replace(/=3D/gi, "=");          // quoted-printable soft breaks and "=" (never touch "=20": it starts every 20xx date)
+  for (const m of flat.matchAll(/#SHIFTS-REQ\s+([^\r\n<"\u0000]+)/g)) {
+    const kv = Object.fromEntries(m[1].split(";").map(x => x.split("=").map(y => (y || "").trim())));
+    const p = P(kv.id) || S.people.find(q => q.name.toLowerCase() === (kv.name || "").toLowerCase());
+    if (!/^\d{4}-\d\d-\d\d$/.test(kv.from || "") || !/^\d{4}-\d\d-\d\d$/.test(kv.to || "")) continue;
+    const key = (p?.id || kv.name) + kv.from + kv.to; if (seen.has(key)) continue; seen.add(key);
+    out.push({pid: p?.id || "", name: p?.name || kv.name, from: kv.from, to: kv.to, kind: kv.kind || "time off", how: "code"});
+  }
+  if (out.length) return out;
+  // plain words: "Dec 20-22", "December 20 to 22", "12/20 - 12/22", "12/20"
+  const hay = (fromName || "") + " " + text;
+  const who = S.people.find(p => new RegExp("\\b" + reEsc(p.name.split(" ")[0]) + "\\b", "i").test(fromName || "")) || S.people.find(p => new RegExp("\\b" + reEsc(p.name.split(" ")[0]) + "\\b", "i").test(hay));
+  const re = /\b(?:(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})|(\d{1,2})\/(\d{1,2}))(?:\s*(?:-|–|to|through|thru|until)\s*(?:(?:(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+)?(\d{1,2})(?:\/(\d{1,2}))?))?/gi;
+  for (const m of text.matchAll(re)) {
+    const mo = m[1] ? MONTHS.indexOf(m[1].slice(0, 3).toLowerCase()) + 1 : +m[3], da = m[1] ? +m[2] : +m[4];
+    if (!mo || mo > 12 || !da || da > 31) continue;
+    const from = nextDate(mo, da); let to = from;
+    if (m[6]) { let mo2 = m[5] ? MONTHS.indexOf(m[5].slice(0, 3).toLowerCase()) + 1 : mo, da2 = +m[6]; if (m[7]) { mo2 = +m[6]; da2 = +m[7]; } const t2 = nextDate(mo2, da2); if (dn(t2) >= dn(from)) to = t2; }
+    const key = from + to; if (seen.has(key)) continue; seen.add(key);
+    out.push({pid: who?.id || "", name: who?.name || fromName || "?", from, to, kind: /sick/i.test(text) ? "sick" : /vacation|trip|holiday/i.test(text) ? "vacation" : "personal day", how: "words"});
+  }
+  return out;
+}
+async function fileText(f) {
+  const buf = new Uint8Array(await f.arrayBuffer()), latin = new TextDecoder("latin1").decode(buf);
+  let txt = latin + "\n" + new TextDecoder("utf-16le").decode(buf.slice(0, buf.length - (buf.length % 2)));
+  for (const b of latin.match(/(?:[A-Za-z0-9+\/]{60,}\r?\n)+[A-Za-z0-9+\/=]*/g) || []) { try { txt += "\n" + new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s+/g, "")), c => c.charCodeAt(0))); } catch {} }
+  const from = (latin.match(/^From:\s*"?([^"<\r\n]+)/m) || [])[1];
+  return {txt, from};
+}
+function inbox() {
+  const d = dlg(`<h3>📥 Day-off requests from email or text</h3>
+    <p class="dim sm">Drag emails here straight from Outlook or your mail app (or pick the files), or paste a text message. Requests sent from the staff app are read exactly; plain-words requests ("can I have Dec 20–22 off?") are a best guess for you to check.</p>
+    <div id="drop" style="border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center" class="dim">Drop emails here · <button id="pick">Pick files</button></div>
+    <textarea id="paste" rows="4" style="width:100%;margin-top:8px" placeholder="…or paste a text message here"></textarea>
+    <div class="row" style="margin-top:6px"><button id="read">Read the pasted text</button></div>
+    <div id="found" style="margin-top:10px"></div>
+    <div class="row" style="margin-top:10px"><span class="sp"></span><button id="x">Close</button><button class="p" id="addall" style="display:none">Add as waiting</button></div>`);
+  let found = [];
+  const show = list => { found = found.concat(list.filter(n => !found.some(o => o.name === n.name && o.from === n.from && o.to === n.to)));
+    d.querySelector("#found").innerHTML = found.length ? found.map((r, i) => `<div class="cand"><input type="checkbox" data-k="${i}" checked><select data-who="${i}">${S.people.map(p => `<option value="${p.id}" ${p.id === r.pid ? "selected" : ""}>${esc(p.name)}</option>`).join("")}<option value="" ${r.pid ? "" : "selected"}>? (${esc(r.name)})</option></select>
+      <span class="why">${nice(r.from)}${r.to !== r.from ? " – " + nice(r.to) : ""} · ${esc(r.kind)} ${r.how === "code" ? '<span class="pill o">from the app</span>' : '<span class="pill w">guessed from words: check it</span>'}${S.timeoff.some(o => o.pid === r.pid && o.from === r.from && o.to === r.to) ? ' <span class="pill">already in</span>' : ""}</span></div>`).join("") : '<p class="dim">No requests found in that.</p>';
+    d.querySelector("#addall").style.display = found.length ? "" : "none"; };
+  const files = async fl => { for (const f of fl) { const {txt, from} = await fileText(f); show(parseRequests(txt, from)); } };
+  const drop = d.querySelector("#drop");
+  drop.ondragover = e => { e.preventDefault(); drop.style.borderColor = "var(--acc)"; };
+  drop.ondragleave = () => drop.style.borderColor = "";
+  drop.ondrop = e => { e.preventDefault(); drop.style.borderColor = ""; files([...e.dataTransfer.files]); };
+  d.querySelector("#pick").onclick = () => { const i = document.createElement("input"); i.type = "file"; i.multiple = true; i.accept = ".eml,.msg,.txt"; i.onchange = () => files([...i.files]); i.click(); };
+  d.querySelector("#read").onclick = () => show(parseRequests(d.querySelector("#paste").value));
+  d.querySelector("#x").onclick = () => d.remove();
+  d.querySelector("#addall").onclick = () => { step(); let n = 0;
+    found.forEach((r, i) => { if (!d.querySelector(`[data-k="${i}"]`).checked) return; const pid = d.querySelector(`[data-who="${i}"]`).value; if (!pid) return;
+      if (S.timeoff.some(o => o.pid === pid && o.from === r.from && o.to === r.to)) return; S.timeoff.push({id: uid(), pid, from: r.from, to: r.to, kind: r.kind, note: r.how === "code" ? "from the staff app" : "from a message", status: "asked", asked: today()}); n++; });
+    save(); d.remove(); page = "timeoff"; draw(); toast(n ? `Added ${n} request${n > 1 ? "s" : ""}. Approve or decline them here; the answers reach their phones next time you send the schedule.` : "Nothing new to add", 5000); };
+}
+
+// ---- a sample bar to try it with (made-up people)
+function sample() {
+  step();
+  const r = (name, color) => ({id: uid(), name, color}), bt = r("Bartender", "#0f6e6e"), sv = r("Server", "#7b4fc9"), bb = r("Barback", "#b5551d"), dr = r("Door", "#2f7d4a");
+  const yr = n => ds(dn(today()) - Math.round(n * 365)), any = () => [...Array(7)].map(() => ({mode: "any"}));
+  const person = (name, roles, o = {}) => ({id: uid(), name, roles: roles.map(x => x.id), avail: any(), blocks: [], active: true, ...o});
+  const ppl = [
+    person("Leilani", [bt], {hired: yr(9), minH: 32, maxH: 40, phone: "808 555 0101", tipped: true, rate: 14.75}),
+    person("Kai", [bt, bb], {hired: yr(6), minH: 30, maxH: 40, tipped: true, rate: 14.75}),
+    person("Malia", [bt, sv], {hired: yr(4), minH: 24, maxH: 34, noClopen: true, tipped: true, rate: 14.75, note: "Back problems: no doubles."}),
+    person("Noah", [bt], {hired: yr(2.5), minH: 16, maxH: 28, tipped: true, rate: 14.75, blocks: [{label: "Day job", days: [1, 2, 3, 4, 5], f: "07:30", t: "16:30"}]}),
+    person("Keoni", [sv], {hired: yr(5), minH: 28, maxH: 40, tipped: true, rate: 14.75, holidayYes: true}),
+    person("Jasmine", [sv], {hired: yr(1.5), minH: 20, maxH: 32, tipped: true, rate: 14.75, blocks: [{label: "College classes", days: [1, 3], f: "09:00", t: "15:00"}], maxNights: 4}),
+    person("Tavita", [sv, dr], {hired: yr(.6), minH: 18, maxH: 30, tipped: true, rate: 14.75, prefer: "nights"}),
+    person("Hana", [sv], {hired: yr(3), minH: 16, maxH: 24, tipped: true, rate: 14.75, latest: "23:30", note: "Kids: sitter until 11:30pm.", holidayNo: true}),
+    person("Ikaika", [bb, dr], {hired: yr(2), minH: 24, maxH: 40, rate: 17}),
+    person("Pono", [bb], {hired: yr(.4), minH: 16, maxH: 30, rate: 16.5, avail: [{mode: "none"}, {mode: "any"}, {mode: "any"}, {mode: "any"}, {mode: "any"}, {mode: "any"}, {mode: "any"}]}),
+    person("Makoa", [dr], {hired: yr(4), minH: 12, maxH: 24, rate: 18, blocks: [{label: "Second job", days: [1, 2, 3, 4], f: "06:00", t: "14:00"}]}),
+    person("Manny", [bt, sv, dr], {hired: yr(11), manager: true, rate: 24, minH: 0, maxH: 20}),
+    person("Lani (back burner)", [bt, sv], {hired: yr(3), backup: true, tipped: true, rate: 14.75}),
+    person("Sione (back burner)", [bb, dr, sv], {hired: yr(1), backup: true, rate: 16.5})];
+  const T = (role, start, end, days, count = 1, money = false) => ({id: uid(), role: role.id, start, end, days, count, money});
+  S = {...blank(), biz: {...blank().biz, name: "Harbor Lights Bar (sample)"}, roles: [bt, sv, bb, dr], people: ppl,
+    template: [T(bt, "16:00", "22:00", [0, 1, 2, 3, 4, 5, 6]), T(bt, "20:00", "02:00", [0, 1, 2, 3, 4]), T(bt, "20:00", "02:00", [5, 6], 2, true),
+      T(bt, "11:00", "17:00", [0, 6]), T(sv, "17:00", "23:00", [0, 1, 2, 3, 4]), T(sv, "17:00", "23:00", [3, 4]), T(sv, "17:00", "23:30", [5, 6], 3, true), T(sv, "11:00", "17:00", [0, 6], 2),
+      T(bb, "18:00", "02:00", [3, 4, 5, 6]), T(bb, "20:00", "02:00", [5, 6]), T(dr, "21:00", "02:00", [4, 5, 6]), T(dr, "21:00", "02:00", [5, 6])], holidays: [], timeoff: []};
+  for (const [date, name, extra] of usHolidays(+today().slice(0, 4))) S.holidays.push({date, name, extra, money: extra >= 2});
+  S.timeoff.push({id: uid(), pid: ppl[1].id, from: ds(dn(today()) + 9), to: ds(dn(today()) + 13), kind: "vacation", note: "Family on Maui", status: "ok", asked: today()});
+  S.timeoff.push({id: uid(), pid: ppl[5].id, from: ds(dn(today()) + 10), to: ds(dn(today()) + 10), kind: "personal day", note: "Exam", status: "asked", asked: today()});
+  const keep = week; for (let k = 6; k >= 1; k--) { week = ds(dn(weekOf(today())) - 7 * k); fromTemplate(); fill(); W().posted = ds(dn(week) - 3 - (k % 4) * 3); }
+  week = weekOf(ds(dn(today()) + 7)); save(); page = "week"; draw(); toast("Sample bar loaded: 6 past weeks of history. Try Start from template, then Fill fairly.");
+}
+
+// ---- boot
+$("#undo").onclick = undo; $("#redo").onclick = redo;
+$("#helpb").onclick = () => { const h = $("#main .help"); if (h) return h.remove(); $("#main").insertAdjacentHTML("afterbegin", `<div class="help">${HELP[page]}</div>`); };
+addEventListener("keydown", e => { if (e.target.matches("input,textarea,select")) return; if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); } if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); } if (e.key === "Escape") $$(".dlg").forEach(d => d.remove()); });
+kv("s").then(d => { if (d?.biz) S = {...blank(), ...d, biz: {...blank().biz, ...d.biz}}; draw(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; object-src 'none'; frame-src 'self' file: blob:; base-uri 'self'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SiteBook">
+<meta name="theme-color" content="#173f5c">
+<title>SiteBook</title>
+<!-- SiteBook: a one-file field app. Everything you add stays on your own device. -->
+<style>
+:root{--navy:#173f5c;--navy2:#1f5577;--gold:#d4ae3a;--gold2:#f0d27a;--pearl:#8e8476;--paper:#f4f2ee;--card:#fff;--ink:#1d2a35;--dim:#6d7782;--line:#e2ddd5;--red:#d62f2f;--ok:#2e8b57;--r:14px;
+  --safe-b:env(safe-area-inset-bottom,0px);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:var(--paper);color:var(--ink);-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.top{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 12px #0003}
+.top .mark{width:34px;height:34px;flex:none}
+.top h1{font-size:17px;margin:0;font-weight:650;letter-spacing:.2px;line-height:1.1;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top h1 small{display:block;font-size:10.5px;font-weight:500;letter-spacing:clamp(.6px,.5vw,2.4px);color:var(--gold2);text-transform:uppercase;margin-top:2px}
+.ib{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:18px;color:#fff;background:#ffffff1a;flex:none}
+.ib:active{transform:scale(.94)}
+.crumbs{display:flex;gap:4px;flex-wrap:wrap;align-items:center;padding:10px 14px 0;font-size:13.5px;color:var(--dim)}
+.crumbs button{color:var(--navy);font-weight:600;padding:4px 6px;border-radius:8px}
+.crumbs button:hover{background:#173f5c12}
+main{padding:12px 14px calc(110px + var(--safe-b));max-width:1100px;margin:0 auto}
+h2{font-size:15px;margin:18px 2px 8px;color:var(--navy);display:flex;align-items:center;gap:8px}
+h2 .n{font-size:12px;color:var(--dim);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{background:var(--card);border-radius:var(--r);box-shadow:0 1px 3px #0000000f,0 4px 16px #0000000a;overflow:hidden;position:relative}
+.fold{display:flex;flex-direction:column;text-align:left;width:100%;min-height:118px}
+.fold .cov{height:84px;background:linear-gradient(135deg,#dfe6ea,#efe9df);background-size:cover;background-position:center;position:relative}
+.fold .cov .k{position:absolute;left:8px;top:8px;background:#fffffff0;color:var(--navy);font-size:10.5px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:3px 7px;border-radius:20px}
+.fold .t{padding:9px 11px 10px;font-weight:650;font-size:14.5px;line-height:1.2}
+.fold .s{padding:0 11px 10px;color:var(--dim);font-size:12px;margin-top:-6px}
+.add{border:2px dashed #c9c2b6;background:transparent;box-shadow:none;color:var(--dim);display:grid;place-items:center;min-height:118px;font-weight:600;border-radius:var(--r)}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:4px}
+.ph{aspect-ratio:1;background:#ddd center/cover;border-radius:6px;position:relative;overflow:hidden}
+.ph .b{position:absolute;left:4px;bottom:4px;font-size:10px;font-weight:700;background:#000a;color:#fff;padding:2px 5px;border-radius:6px}
+.ph .m{position:absolute;right:4px;top:4px;font-size:12px}
+.day{font-size:12.5px;font-weight:700;color:var(--dim);margin:14px 2px 6px;text-transform:uppercase;letter-spacing:.6px}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + var(--safe-b));z-index:30;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2a2108;font-weight:800;font-size:17px;padding:15px 30px;border-radius:40px;box-shadow:0 6px 22px #8a6d1466,0 0 0 4px #fff;display:flex;gap:10px;align-items:center}
+.fab:active{transform:translateX(-50%) scale(.96)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:12px 14px 0;scrollbar-width:none}
+.tabs button{padding:8px 13px;border-radius:20px;background:#fff;color:var(--navy);font-weight:600;font-size:13.5px;white-space:nowrap;box-shadow:0 1px 3px #0001}
+.tabs button.on{background:var(--navy);color:#fff}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{padding:10px 15px;border-radius:12px;background:var(--navy);color:#fff;font-weight:650;font-size:14px}
+.btn.g{background:var(--gold);color:#2a2108}.btn.l{background:#fff;color:var(--navy);box-shadow:inset 0 0 0 1.5px #173f5c33}.btn.r{background:var(--red)}
+.btn:disabled{opacity:.45}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:7px 11px;border-radius:20px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);font-size:13px;font-weight:600}
+.chip.on{background:var(--navy);color:#fff;box-shadow:none}
+input[type=text],input[type=number],input[type=date],input[type=email],select,textarea{width:100%;padding:11px 12px;border-radius:11px;border:1.5px solid var(--line);background:#fff;font-size:15px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--navy2)}
+label.f{display:block;font-size:12.5px;font-weight:700;color:var(--dim);margin:12px 2px 5px;text-transform:uppercase;letter-spacing:.5px}
+.sheet{position:fixed;inset:0;z-index:50;background:#0d1a2580;display:flex;align-items:flex-end;justify-content:center;animation:fade .18s}
+.sheet>.in{background:var(--paper);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(20px + var(--safe-b));animation:up .22s cubic-bezier(.2,.9,.3,1)}
+@media(min-width:700px){.sheet{align-items:center}.sheet>.in{border-radius:22px}}
+.sheet h3{margin:2px 0 6px;font-size:18px;color:var(--navy);display:flex;align-items:center;gap:8px}
+.sheet h3 .x{margin-left:auto;width:34px;height:34px;border-radius:50%;background:#173f5c14;color:var(--navy);font-size:17px}
+@keyframes up{from{transform:translateY(40px);opacity:0}}@keyframes fade{from{opacity:0}}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + var(--safe-b));z-index:90;background:#122b3df2;color:#fff;padding:11px 16px;border-radius:14px;font-size:14px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px #0005;max-width:92vw}
+.toast button{color:var(--gold2);font-weight:800}
+.empty{text-align:center;color:var(--dim);padding:30px 16px;line-height:1.5}
+.empty b{color:var(--navy)}
+.list .it{display:flex;gap:12px;align-items:flex-start;padding:12px;border-bottom:1px solid var(--line);text-align:left;width:100%}
+.list .it:last-child{border:0}
+.list .ic{width:38px;height:38px;border-radius:10px;background:#173f5c12;display:grid;place-items:center;font-size:18px;flex:none}
+.list .tt{font-weight:650;font-size:14.5px}.list .ss{font-size:12.5px;color:var(--dim);margin-top:2px}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px;background:#173f5c14;color:var(--navy)}
+.pill.gold{background:#d4ae3a33;color:#6b5410}.pill.red{background:#d62f2f1f;color:#a51f1f}
+/* viewer */
+.vw{position:fixed;inset:0;z-index:60;background:#050a0f;display:flex;flex-direction:column;animation:fade .15s}
+.vw .bar{display:flex;gap:8px;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;color:#fff}
+.vw .bar .ib{background:#ffffff1f}
+.vw .bar .t{flex:1;min-width:0;font-size:13px;line-height:1.3}.vw .bar .t b{display:block;font-size:14.5px}
+.vw .stage{flex:1;position:relative;overflow:hidden;touch-action:none}
+.vw .stage img,.vw .stage canvas{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none;max-width:none}
+.vw .foot{padding:10px 12px calc(10px + var(--safe-b));color:#dfe6ec;font-size:13.5px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#0b141c}
+.vw .foot .btn.l{background:#ffffff14;color:#fff;box-shadow:none}
+@media(max-width:600px){.vw .foot .btn{padding:8px 10px;font-size:13px}.vw .foot>span:first-child{width:100%}}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.tools button{width:44px;height:44px;border-radius:12px;background:#ffffff14;color:#fff;font-size:19px}
+.tools button.on{background:var(--gold);color:#2a2108}
+.sw{width:26px!important;height:26px!important;border-radius:50%!important;border:2px solid #fff6}
+.sw.on{outline:3px solid #fff}
+/* print */
+#print{display:none}
+@media print{body>*:not(#print){display:none!important}#print{display:block}@page{margin:12mm}}
+.rep{font-family:Helvetica,Arial,sans-serif;color:#222;font-size:10.5pt;max-width:780px;margin:0 auto;background:#fff}
+.rep .hd{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;font-size:9.5pt;line-height:1.45}
+.rep .hd img{max-height:46px;max-width:240px}
+.rep h1{font-weight:400;font-size:17pt;text-align:center;margin:12px 0 10px;padding:8px 0;border-top:1.5px solid #333;border-bottom:1.5px solid #333}
+.rep .box{display:flex;gap:30px;border-top:1px solid #999;border-bottom:1px solid #999;padding:8px 0;margin:10px 0;font-size:9pt}
+.rep .box b{display:block;font-size:8.5pt;letter-spacing:.5px}
+.rep .item{break-inside:avoid;margin:14px 0}
+.rep .item .ih{background:#eceef0;padding:5px 8px;display:flex;justify-content:space-between;font-size:9.5pt}
+.rep .item .ih span{color:#2a7fd1}
+.rep .meta{font-size:9pt;margin:6px 0}
+.rep .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#d62f2f;margin:0 3px 0 2px}
+.rep .pics{display:grid;gap:8px;margin-top:6px}
+.rep .pics figure{margin:0;break-inside:avoid}
+.rep .pics img{width:100%;display:block;border:1px solid #ccc}
+.rep .pics figcaption{font-size:8pt;color:#555;text-align:center;margin-top:2px}
+.rep .cap{border:1px solid #333;text-align:center;padding:4px;margin:6px auto 0;font-size:9pt;width:max-content;max-width:90%}
+.rep .ctr{text-align:center}
+.rep table{width:100%;border-collapse:collapse;font-size:9pt;margin:8px 0}
+.rep th,.rep td{border:1px solid #bbb;padding:4px 6px;text-align:left}
+.rep th{background:#eceef0}
+.rep .mail{border-left:3px solid #173f5c;padding:6px 10px;margin:12px 0;break-inside:avoid}
+.rep .mail .mh{font-size:8.5pt;color:#555}
+.rep .mail pre{white-space:pre-wrap;font-family:inherit;font-size:9.5pt;margin:6px 0 0}
+.hl{background:#fff3c4}
+.drop{border:2px dashed #b9b2a5;border-radius:16px;padding:22px;text-align:center;color:var(--dim);background:#fffffe;transition:.15s}
+.drop.on{border-color:var(--gold);background:#fff8e1;color:var(--navy)}
+.seg{display:inline-flex;background:#173f5c14;border-radius:12px;padding:3px}
+.seg button{padding:7px 12px;border-radius:9px;font-weight:600;font-size:13px;color:var(--navy)}
+.seg button.on{background:#fff;box-shadow:0 1px 3px #0002}
+.help{line-height:1.55;font-size:14.5px}.help li{margin:6px 0}
+.kpi{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.kpi .card{padding:12px}.kpi b{display:block;font-size:22px;color:var(--navy)}.kpi span{font-size:12px;color:var(--dim)}
+.pin{position:absolute;width:26px;height:26px;margin:-26px 0 0 -13px;transform-origin:50% 100%}
+.pin i{display:block;width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--red);border:2px solid #fff;box-shadow:0 2px 6px #0007}
+.pin b{position:absolute;left:0;right:0;top:4px;text-align:center;color:#fff;font-size:10px;font-style:normal}
+</style>
+</head>
+<body>
+<header class="top">
+  <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="pg" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#cfc7bb"/><stop offset="1" stop-color="#7d7365"/></radialGradient><radialGradient id="gg" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#fff3b8"/><stop offset="1" stop-color="#c99a1e"/></radialGradient></defs>
+    <g id="rays"></g><circle cx="32" cy="32" r="8.5" fill="url(#gg)"/></svg>
+  <h1 id="ttl">SiteBook<small>Site photos & reports</small></h1>
+  <button class="ib" id="bsearch" title="Search everything">🔎</button>
+  <button class="ib" id="bhelp" title="Help for this page">?</button>
+  <button class="ib" id="bmenu" title="More">☰</button>
+</header>
+<nav class="tabs" id="tabs"></nav>
+<div class="crumbs" id="crumbs"></div>
+<main id="main"></main>
+<button class="fab" id="fab">📷 <span>Shoot</span></button>
+<input type="file" id="cam" accept="image/*" capture="environment" multiple hidden>
+<input type="file" id="pick" accept="image/*" multiple hidden>
+<div id="print"></div>
+<script>
+"use strict";
+/* ================= the pearl mark (their logo's eight pearls round a gold sun) ================= */
+(() => { const g = document.getElementById("rays"); let s = "";
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, x = 32 + Math.cos(a) * 22, y = 32 + Math.sin(a) * 22, x1 = 32 + Math.cos(a + Math.PI / 8) * 15, y1 = 32 + Math.sin(a + Math.PI / 8) * 15;
+    s += `<line x1="32" y1="32" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#e3c45c" stroke-width="1.6"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7.2" fill="url(#pg)"/>`; }
+  g.innerHTML = s; })();
+
+/* ================= small helpers ================= */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const pad = (n, w = 2) => String(n).padStart(w, "0");
+const dkey = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const dshow = t => new Date(t).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+const tshow = t => new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+const money = v => (+v || 0).toLocaleString(undefined, { style: "currency", currency: "USD" });
+const KINDS = ["building", "project", "area", "unit"];
+const KNAME = { building: "Building", project: "Project", area: "Area (floor, stack, drop or elevation)", unit: "Unit or spot" };
+const KSHORT = { building: "Building", project: "Project", area: "Area", unit: "Unit" };
+const TYPES = [["Progress Update", "#2a7fd1"], ["Issue", "#d62f2f"], ["Non-code", "#b4233a"], ["Before", "#8e8476"], ["After", "#2e8b57"], ["Completion", "#2e8b57"], ["Punch", "#e08a1e"], ["Measurement", "#7a4fc4"], ["Spall repair", "#9c6b2f"]];
+const typeColor = t => (TYPES.find(x => x[0] === t) || [0, "#2a7fd1"])[1];
+const TOPICS = ["General", "RFI", "Submittal", "Change order", "Pay app", "Notice", "Schedule", "Warranty", "Permit (DPP)", "Board", "Owner / resident"];
+
+/* ================= storage: IndexedDB, originals kept untouched ================= */
+const DB = { name: "sitebook_tcs", v: 1, d: null };
+DB.open = () => DB.d ||= new Promise((ok, no) => { const r = indexedDB.open(DB.name, DB.v);
+  r.onupgradeneeded = () => { const d = r.result; for (const s of ["nodes", "photos", "blobs", "plans", "mails", "prices", "kv"]) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: "id" }); };
+  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+DB.tx = async (store, mode, fn) => { const d = await DB.open(); return new Promise((ok, no) => { const t = d.transaction(store, mode), s = t.objectStore(store); const q = fn(s); t.oncomplete = () => ok(q?.result); t.onerror = () => no(t.error); t.onabort = () => no(t.error || new Error("storage full?")); }); };
+DB.all = s => DB.tx(s, "readonly", x => x.getAll());
+DB.get = (s, id) => DB.tx(s, "readonly", x => x.get(id));
+DB.put = (s, v) => DB.tx(s, "readwrite", x => x.put(v));
+DB.del = (s, id) => DB.tx(s, "readwrite", x => x.delete(id));
+// everything except the big pictures and attachments stays in memory (fast on a phone); blobs load on demand
+const S = { nodes: [], photos: [], plans: [], mails: [], prices: [], kv: {}, cur: null, tab: "files", sticky: null };
+async function loadAll() {
+  [S.nodes, S.photos, S.plans, S.mails, S.prices] = await Promise.all(["nodes", "photos", "plans", "mails", "prices"].map(DB.all));
+  for (const r of await DB.all("kv")) if (r.id !== "sync_dir") S.kv[r.id] = r.v;
+  if (!S.kv.company) S.kv.company = { name: "", short: "", tagline: "", people: [], me: "", email: "", logo: null, logoV: null };
+  if (!S.prices.length) S.prices = defaultPrices(), await Promise.all(S.prices.map(p => DB.put("prices", p)));
+}
+const kv = (k, v) => { S.kv[k] = v; return DB.put("kv", { id: k, v }); };
+const blobURL = new Map();   // id -> object URL (thumbnails and full pictures)
+async function urlOf(id) { if (!id) return ""; if (blobURL.has(id)) return blobURL.get(id); const r = await DB.get("blobs", id); if (!r) return ""; const u = URL.createObjectURL(r.b); blobURL.set(id, u); return u; }
+const putBlob = (b, id = uid()) => DB.put("blobs", { id, b }).then(() => id);
+
+/* ================= the folder tree: building > project > area > unit ================= */
+const node = id => S.nodes.find(n => n.id === id);
+const kids = id => S.nodes.filter(n => (n.parent || null) === (id || null)).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name, undefined, { numeric: true }));
+const path = id => { const p = []; let n = node(id); while (n) { p.unshift(n); n = node(n.parent); } return p; };
+const pathText = id => path(id).map(n => n.name).join(" › ");
+const under = (id, root) => { if (!root) return true; let n = node(id); while (n) { if (n.id === root) return true; n = node(n.parent); } return false; };
+const childKind = n => n ? KINDS[Math.min(KINDS.indexOf(n.kind) + 1, 3)] : "building";
+const projectOf = id => path(id).find(n => n.kind === "project");
+async function addNode(parent, name, kind) { const n = { id: uid(), parent: parent || null, kind: kind || childKind(node(parent)), name: name.trim(), order: kids(parent).length, made: Date.now() };
+  S.nodes.push(n); await DB.put("nodes", n); return n; }
+async function ensurePath(names) { let parent = null; for (const [i, nm] of names.entries()) { if (!nm) continue; let n = kids(parent).find(k => k.name.toLowerCase() === nm.toLowerCase()); if (!n) n = await addNode(parent, nm, KINDS[Math.min(i, 3)]); parent = n.id; } return parent; }
+const photosIn = (id, deep = true) => S.photos.filter(p => !p.gone && (deep ? under(p.node, id) : p.node === id));
+const mailsIn = (id, deep = true) => S.mails.filter(m => !m.gone && (deep ? under(m.node, id) : m.node === id));
+function nextItemNo(nodeId) { const pr = projectOf(nodeId); const pool = S.photos.filter(p => projectOf(p.node)?.id === pr?.id); let n = 0; for (const p of pool) n = Math.max(n, +(p.item || "A0").slice(1) || 0); return "A" + pad(n + 1, 3); }
+
+/* ================= undo: every change can be taken back ================= */
+const UNDO = [];
+function undoable(label, back) { UNDO.push({ label, back }); toast(label, "Undo", async () => { const u = UNDO.pop(); if (u) { await u.back(); render(); toast("Undone"); } }); }
+
+/* ================= toast + sheets + help ================= */
+let tt = 0;
+function toast(msg, act, fn) { $(".toast")?.remove(); const t = document.createElement("div"); t.className = "toast"; t.innerHTML = `<span>${esc(msg)}</span>${act ? `<button>${esc(act)}</button>` : ""}`; document.body.appendChild(t);
+  if (act) t.querySelector("button").onclick = () => { t.remove(); fn(); }; clearTimeout(tt); tt = setTimeout(() => t.remove(), act ? 6500 : 2600); }
+function sheet(title, html, wire) { const s = document.createElement("div"); s.className = "sheet"; s.innerHTML = `<div class="in"><h3>${title}<button class="x" title="Close">✕</button></h3>${html}</div>`;
+  document.body.appendChild(s); const close = () => s.remove(); s.querySelector(".x").onclick = close; s.onclick = e => { if (e.target === s) close(); }; wire?.(s.querySelector(".in"), close); return close; }
+const HELP = {
+  files: ["<b>Your buildings and everything in them.</b> Tap a building, then a project, an area and a unit: each level keeps its photos, emails and plans together.",
+    "The gold <b>📷 Shoot</b> button files every photo straight into the folder you're in (or the one you choose). Keep shooting: it stays on that spot until you change it.",
+    "Photos are kept exactly as the phone took them: full size, never squashed. The small squares are only previews.",
+    "Long-press or tap ⋯ on a folder to rename it, move it or take it out (you can always Undo)."],
+  shoot: ["Pick where the photos go (it remembers), the kind of record and any tags, then take as many as you like.",
+    "Each photo gets an item number (A001, A002…) for the project, the time it was taken and who took it.",
+    "Add a few words now or later; tap 🎤 on the iPhone keyboard to say them instead of typing."],
+  viewer: ["Pinch or use the wheel to zoom, drag to move, swipe or use the arrows for the next photo.",
+    "<b>✏️ Mark up</b> draws red arrows, boxes, circles, lines with measurements and words, the way your notices show them. The original photo is never changed; the marked-up copy is used in reports.",
+    "<b>📍 Pin on plan</b> puts the photo on a plan sheet, so the report shows exactly where it was taken."],
+  mail: ["<b>File email threads with their attachments.</b> Drag messages out of Outlook onto this page (or tap Add emails and pick .eml / .msg files).",
+    "SiteBook reads the subject, people, date, text and every attachment, then suggests the building, unit and topic it belongs to (RFI, submittal, change order…). Check it and tap File.",
+    "<b>Communications report:</b> choose a folder and dates and every thread in that time is gathered, oldest first, into one printable report with its attachments listed."],
+  reports: ["<b>Site Visit Report</b> in your own layout: pick the photos, set the size and how many per row for all of them at once, print or save as PDF.",
+    "<b>Non-code notice</b>: logo, unit, date, your words, marked-up photos and a caption, ready to post and email.",
+    "<b>Board update</b>: every project's status, numbers and recent photos on one or two pages."],
+  spall: ["<b>Spall & paint pay-app check.</b> Your unit prices live here once. Record repairs as you see them (with quantities), then enter what the contractor billed.",
+    "SiteBook multiplies seen quantities by your prices, compares them to the pay app line by line and to the allowance, and flags differences.",
+    "The allowance stays private: nothing here is ever printed on anything for the contractor unless you choose to."],
+  closeout: ["<b>Close-out packet</b>: every photo (original and marked up), report, email and plan for a project, sorted into folders with an index page.",
+    "On a Mac or PC, <b>Save to a folder</b> writes it straight into OneDrive (pick your OneDrive folder once). On an iPhone it makes one zip file you can save to Files / OneDrive.",
+    "Also use <b>Backup</b> (☰ menu) now and then: it moves everything to another device or person."],
+  settings: ["Your company name, logo, colours and people. The logo goes on every report and notice.",
+    "Everything stays on this device. ☰ › Phone ⇄ PC moves new things through your own OneDrive (the PC watches the folder), and Backup / Restore still moves everything at once."],
+};
+function help() { const k = S.viewer ? "viewer" : S.tab; sheet("Help", `<ul class="help">${(HELP[k] || HELP.files).map(x => `<li>${x}</li>`).join("")}</ul><p class="help" style="color:var(--dim)">Every screen has this <b>?</b> button.</p>`); }
+
+/* ================= pictures: keep the original, make a small preview ================= */
+function exifDate(buf) {          // DateTimeOriginal from a JPEG, if it has one
+  try { const v = new DataView(buf); if (v.getUint16(0) !== 0xFFD8) return null; let o = 2;
+    while (o < v.byteLength - 4) { const m = v.getUint16(o), len = v.getUint16(o + 2); if (m === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) { const t = o + 10, le = v.getUint16(t) === 0x4949;
+        const g16 = p => v.getUint16(t + p, le), g32 = p => v.getUint32(t + p, le);
+        const scan = (ifd, want) => { const n = g16(ifd); for (let i = 0; i < n; i++) { const e = ifd + 2 + i * 12; if (want.includes(g16(e))) return { tag: g16(e), val: g32(e + 8) }; } return null; };
+        const ex = scan(g32(4), [0x8769]); const hit = ex && scan(ex.val, [0x9003]) || scan(g32(4), [0x0132]); if (!hit) return null;
+        let s = ""; for (let i = 0; i < 19; i++) s += String.fromCharCode(v.getUint8(t + hit.val + i)); const m2 = s.match(/(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/);
+        return m2 ? new Date(+m2[1], m2[2] - 1, +m2[3], +m2[4], +m2[5], +m2[6]).getTime() : null; }
+      if ((m & 0xFF00) !== 0xFF00) break; o += 2 + len; } } catch { } return null; }
+async function shrink(blob, max = 480, q = .8) { const bm = await createImageBitmap(blob, { imageOrientation: "from-image" }).catch(() => null);
+  if (!bm) return { thumb: blob, w: 0, h: 0 }; const k = Math.min(1, max / Math.max(bm.width, bm.height)); const c = document.createElement("canvas"); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+  c.getContext("2d").drawImage(bm, 0, 0, c.width, c.height); const w = bm.width, h = bm.height; bm.close?.(); return { thumb: await new Promise(r => c.toBlob(r, "image/jpeg", q)), w, h }; }
+async function addPhotos(files, opt) {
+  const where = opt.node; if (!where) return toast("Pick where these photos go first");
+  let n = 0; const made = [];
+  for (const f of files) { if (!/^image\//.test(f.type) && !/\.(jpe?g|png|heic|webp)$/i.test(f.name)) continue;
+    const taken = exifDate(await f.slice(0, 131072).arrayBuffer()) || f.lastModified || Date.now();
+    const { thumb, w, h } = await shrink(f);
+    const p = { id: uid(), node: where, orig: await putBlob(f), thumb: await putBlob(thumb), name: f.name, w, h, size: f.size, taken, added: Date.now(), type: opt.type || "Progress Update",
+      tags: opt.tags || [], desc: opt.desc || "", by: S.kv.company.me || "", item: nextItemNo(where), marks: null, flat: null, pins: [] , qty: opt.qty || null };
+    S.photos.push(p); await DB.put("photos", p); made.push(p); n++; }
+  if (n) undoable(`${n} photo${n > 1 ? "s" : ""} filed in ${pathText(where)}`, async () => { for (const p of made) { p.gone = 1; await DB.put("photos", p); } });
+  render(); return made;
+}
+/* ================= the screens ================= */
+const TABS = [["files", "🏢 Buildings"], ["mail", "✉️ Emails"], ["reports", "📄 Reports"], ["spall", "🧱 Spall & pay apps"], ["closeout", "📦 Close-out"]];
+function drawTabs() { $("#tabs").innerHTML = TABS.map(([k, n]) => `<button data-t="${k}" class="${S.tab === k ? "on" : ""}">${n}</button>`).join("");
+  $$("#tabs button").forEach(b => b.onclick = () => { S.tab = b.dataset.t; render(); scrollTo(0, 0); }); }
+function drawCrumbs() { const c = $("#crumbs"); if (S.tab !== "files" && S.tab !== "mail") { c.innerHTML = ""; return; }
+  const p = path(S.cur); c.innerHTML = `<button data-id="">🏠 All buildings</button>` + p.map(n => `<span>›</span><button data-id="${n.id}">${esc(n.name)}</button>`).join("");
+  $$("button", c).forEach(b => b.onclick = () => go(b.dataset.id || null)); }
+function go(id) { S.cur = id || null; try { history.pushState({ cur: S.cur, tab: S.tab }, ""); } catch { } render(); scrollTo(0, 0); }
+addEventListener("popstate", e => { if (S.viewer) return closeViewer(); S.cur = e.state?.cur ?? null; S.tab = e.state?.tab || S.tab; render(); });
+function render() { drawTabs(); drawCrumbs(); const m = $("#main"); ({ files: drawFiles, mail: drawMail, reports: drawReports, spall: drawSpall, closeout: drawCloseout }[S.tab] || drawFiles)(m);
+  $("#fab").style.display = S.tab === "files" ? "" : "none"; const co = S.kv.company; $("#ttl").innerHTML = `SiteBook<small>${esc(co.name)}</small>`; }
+
+/* ---------- Buildings & folders ---------- */
+async function coverOf(n) { const p = photosIn(n.id).sort((a, b) => b.taken - a.taken)[0]; return p ? urlOf(p.flat ? p.flatThumb || p.thumb : p.thumb) : ""; }
+function drawFiles(m) {
+  const cur = node(S.cur), ks = kids(S.cur), ck = childKind(cur), mine = photosIn(S.cur, false), deep = photosIn(S.cur);
+  let h = "";
+  if (!cur) { const today = S.photos.filter(p => !p.gone && dkey(p.taken) === dkey(Date.now())).length;
+    h += `<div class="kpi" style="margin-top:4px"><div class="card"><b>${S.nodes.filter(n => n.kind === "building").length}</b><span>buildings</span></div><div class="card"><b>${S.photos.filter(p => !p.gone).length.toLocaleString()}</b><span>photos, full size</span></div><div class="card"><b>${today}</b><span>taken today</span></div><div class="card"><b>${S.mails.filter(x => !x.gone).length}</b><span>emails filed</span></div></div>`; }
+  else { const pl = S.plans.filter(p => !p.gone && p.node === S.cur);
+    h += `<div class="row" style="margin:6px 0 2px"><span class="pill">${esc(KSHORT[cur.kind])}</span><b style="font-size:19px;color:var(--navy)">${esc(cur.name)}</b><span style="color:var(--dim);font-size:13px">${deep.length} photos · ${mailsIn(S.cur).length} emails</span>
+      <span style="margin-left:auto" class="row"><button class="btn l" id="bplan">🗺️ Plans${pl.length ? ` (${pl.length})` : ""}</button><button class="btn l" id="bfmore">⋯</button></span></div>`; }
+  const leaf = cur?.kind === "unit" && !ks.length;
+  if (!leaf) h += `<h2>${cur ? `${esc(KSHORT[ck])}s inside` : "Buildings"} <span class="n">${ks.length || ""}</span></h2><div class="grid">`;
+  for (const k of ks) { const c = photosIn(k.id).length, sub = kids(k.id).length;
+    h += `<button class="card fold" data-go="${k.id}"><div class="cov" data-cov="${k.id}"><span class="k">${esc(KSHORT[k.kind])}</span></div><div class="t">${esc(k.name)}</div><div class="s">${c} photo${c === 1 ? "" : "s"}${sub ? ` · ${sub} inside` : ""}</div></button>`; }
+  if (!leaf) h += `<button class="add" id="badd">＋ Add ${esc(KSHORT[ck].toLowerCase())}</button></div>`;
+  if (cur) { h += `<h2>Photos here <span class="n">${mine.length}${deep.length > mine.length ? ` (plus ${deep.length - mine.length} further in)` : ""}</span><span style="margin-left:auto" class="seg" id="scope"><button data-s="here" class="${S.deep ? "" : "on"}">Here</button><button data-s="all" class="${S.deep ? "on" : ""}">Everything inside</button></span></h2>`;
+    h += photoGrid(S.deep ? deep : mine);
+    if (!(S.deep ? deep : mine).length) h += `<div class="empty">No photos ${S.deep ? "inside" : "here"} yet. Tap <b>📷 Shoot</b> and they're filed right here, full size.<br><button class="btn l" id="bimp" style="margin-top:10px">Add photos from the library</button></div>`;
+    const ml = mailsIn(S.cur, !!S.deep); if (ml.length) h += `<h2>Emails here <span class="n">${ml.length}</span></h2><div class="card list">${ml.sort((a, b) => b.date - a.date).slice(0, 8).map(mailRow).join("")}</div>`; }
+  else if (!ks.length) h += `<div class="empty" style="margin-top:10px"><b>Welcome to SiteBook.</b><br>Start with a building (for example <i>Ocean Tower</i>), then its project, areas and units.<br>Or tap <b>📷 Shoot</b>: it asks where the photo goes and makes the folders for you.</div>`;
+  m.innerHTML = h;
+  $$("[data-go]", m).forEach(b => { b.onclick = () => go(b.dataset.go); b.oncontextmenu = e => { e.preventDefault(); folderMenu(node(b.dataset.go)); }; });
+  $$("[data-cov]", m).forEach(async el => { const u = await coverOf(node(el.dataset.cov)); if (u) el.style.backgroundImage = `url(${u})`; });
+  if ($("#badd", m)) $("#badd", m).onclick = () => askName(`New ${KSHORT[ck].toLowerCase()}`, ck === "unit" ? "e.g. 302, PH4, Lanai 3G" : ck === "area" ? "e.g. Floor 12, Stack G, Drop 1, East elevation" : ck === "project" ? "e.g. Spall & Paint, Repipe" : "e.g. Ocean Tower", "", async v => { const n = await addNode(S.cur, v, ck); undoable(`Added ${n.name}`, async () => { S.nodes = S.nodes.filter(x => x.id !== n.id); await DB.del("nodes", n.id); }); render(); });
+  $("#bfmore", m) && ($("#bfmore", m).onclick = () => folderMenu(cur)); $("#bplan", m) && ($("#bplan", m).onclick = () => plansSheet(S.cur));
+  $$("#scope button", m).forEach(b => b.onclick = () => { S.deep = b.dataset.s === "all"; render(); });
+  $("#bimp", m) && ($("#bimp", m).onclick = () => $("#pick").click()); wireGrid(m);
+}
+function photoGrid(list) { if (!list.length) return ""; const by = new Map(); for (const p of list.sort((a, b) => b.taken - a.taken)) { const k = dkey(p.taken); by.has(k) || by.set(k, []); by.get(k).push(p); }
+  let h = ""; for (const [k, ps] of by) { h += `<div class="day">${dshow(ps[0].taken)} · ${ps.length}</div><div class="photos">` + ps.map(p => `<button class="ph" data-ph="${p.id}" title="${esc(p.item + " · " + p.type)}"><span class="b">${esc(p.item)}</span>${p.flat ? `<span class="m">✏️</span>` : ""}${p.pins?.length ? `<span class="m" style="right:${p.flat ? 22 : 4}px">📍</span>` : ""}</button>`).join("") + `</div>`; }
+  return h; }
+function wireGrid(m) { const ids = $$("[data-ph]", m).map(b => b.dataset.ph);
+  $$("[data-ph]", m).forEach(async b => { const p = S.photos.find(x => x.id === b.dataset.ph); b.onclick = () => openViewer(ids, ids.indexOf(p.id)); const u = await urlOf(p.flatThumb || p.thumb); b.style.backgroundImage = `url(${u})`; b.style.borderBottom = `3px solid ${typeColor(p.type)}`; }); }
+function askName(title, ph, val, done) { sheet(title, `<input type="text" id="nm" placeholder="${esc(ph)}" value="${esc(val)}"><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" id="ok">Save</button></div>`,
+  (el, close) => { const i = $("#nm", el); setTimeout(() => i.focus(), 60); const f = () => { if (i.value.trim()) { close(); done(i.value.trim()); } }; $("#ok", el).onclick = f; i.onkeydown = e => e.key === "Enter" && f(); }); }
+function folderMenu(n) { if (!n) return; sheet(esc(n.name), `<div class="card list">
+  <button class="it" data-a="ren"><span class="ic">✏️</span><span><div class="tt">Rename</div></span></button>
+  <button class="it" data-a="move"><span class="ic">↪️</span><span><div class="tt">Move into another folder</div></span></button>
+  <button class="it" data-a="rep"><span class="ic">📄</span><span><div class="tt">Make a Site Visit Report from here</div></span></button>
+  ${n.kind === "project" ? `<button class="it" data-a="note"><span class="ic">🏛️</span><span><div class="tt">Status note for the board update</div><div class="ss">${esc(S.kv["note_" + n.id] || "None yet")}</div></span></button>` : ""}
+  <button class="it" data-a="del"><span class="ic">🗑️</span><span><div class="tt">Take it out</div><div class="ss">Its photos and emails go with it (Undo brings them back)</div></span></button></div>`, (el, close) => {
+  $$("[data-a]", el).forEach(b => b.onclick = async () => { close(); const a = b.dataset.a;
+    if (a === "ren") askName("Rename", "", n.name, async v => { const old = n.name; n.name = v; await DB.put("nodes", n); undoable("Renamed", async () => { n.name = old; await DB.put("nodes", n); }); render(); });
+    if (a === "move") pickFolder("Move into…", async to => { if (to === n.id || under(to, n.id)) return toast("It can't go inside itself"); const old = n.parent; n.parent = to || null; await DB.put("nodes", n); undoable("Moved", async () => { n.parent = old; await DB.put("nodes", n); }); render(); }, true);
+    if (a === "rep") { S.tab = "reports"; S.repFrom = n.id; render(); }
+    if (a === "note") askName("Status note (shows on the board update)", "e.g. Drop 3 of 8 done; on schedule", S.kv["note_" + n.id] || "", v => kv("note_" + n.id, v));
+    if (a === "del") { const gone = S.nodes.filter(x => under(x.id, n.id)); for (const x of gone) { x.gone = 1; } S.nodes = S.nodes.filter(x => !x.gone); await Promise.all(gone.map(x => DB.del("nodes", x.id)));
+      if (under(S.cur, n.id)) S.cur = n.parent; undoable(`${n.name} taken out`, async () => { for (const x of gone) { delete x.gone; S.nodes.push(x); await DB.put("nodes", x); } }); render(); } }); }); }
+function pickFolder(title, done, allowTop) { const rows = []; const walk = (id, d) => { for (const k of kids(id)) { rows.push([k, d]); walk(k.id, d + 1); } }; walk(null, 0);
+  sheet(title, `<input type="text" id="pf" placeholder="Search folders"><div class="card list" style="margin-top:10px;max-height:55vh;overflow:auto">${allowTop ? `<button class="it" data-id=""><span class="ic">🏠</span><span class="tt">Top level</span></button>` : ""}${rows.map(([k, d]) => `<button class="it" data-id="${k.id}" data-s="${esc(pathText(k.id).toLowerCase())}" style="padding-left:${12 + d * 18}px"><span class="ic">${["🏢", "🧰", "🧭", "🚪"][KINDS.indexOf(k.kind)]}</span><span><div class="tt">${esc(k.name)}</div><div class="ss">${esc(KSHORT[k.kind])}</div></span></button>`).join("") || `<div class="empty">No folders yet.</div>`}</div>`,
+    (el, close) => { $("#pf", el).oninput = e => { const q = e.target.value.toLowerCase(); $$("[data-s]", el).forEach(b => b.style.display = b.dataset.s.includes(q) ? "" : "none"); }; $$("[data-id]", el).forEach(b => b.onclick = () => { close(); done(b.dataset.id || null); }); }); }
+
+/* ---------- Shoot: where, what kind, then the camera ---------- */
+function shootSheet(fromLibrary) {
+  const st = S.sticky || { node: S.cur, type: "Progress Update", tags: [], desc: "" }; if (S.cur && S.tab === "files") st.node = S.cur;
+  const lvl = path(st.node); const names = KINDS.map((k, i) => lvl[i]?.name || "");
+  sheet("📷 Shoot", `<div style="color:var(--dim);font-size:13.5px">Photos are filed here as you take them, full size.</div>
+    ${KINDS.map((k, i) => `<label class="f">${KNAME[k]}</label><input type="text" list="dl${i}" data-lv="${i}" value="${esc(names[i])}" placeholder="${["Building", "Project", "e.g. Stack G or Floor 12 (optional)", "e.g. 302 or Lanai 3G (optional)"][i]}"><datalist id="dl${i}"></datalist>`).join("")}
+    <label class="f">What kind of record</label><div class="chips" id="ty">${TYPES.map(([t]) => `<button class="chip ${st.type === t ? "on" : ""}" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+    <label class="f">Tags (optional, comma between)</label><input type="text" id="tg" value="${esc(st.tags.join(", "))}" placeholder="e.g. 3G, lanai, slider">
+    <label class="f">A few words (optional, 🎤 on the keyboard works)</label><textarea id="ds" rows="2" placeholder="What you see">${esc(st.desc)}</textarea>
+    <div class="row" style="margin-top:16px"><button class="btn g" id="go" style="flex:1;padding:15px;font-size:16px">📷 Open the camera</button><button class="btn l" id="lib">🖼️ From library</button></div>`, (el, close) => {
+    const inputs = $$("[data-lv]", el); const fill = () => inputs.forEach((inp, i) => { let parent = null; for (let j = 0; j < i; j++) { const v = inputs[j].value.trim(); parent = kids(parent).find(k => k.name.toLowerCase() === v.toLowerCase())?.id; if (!parent) break; }
+      $("#dl" + i, el).innerHTML = (i === 0 || parent ? kids(i === 0 ? null : parent) : []).map(k => `<option value="${esc(k.name)}">`).join(""); }); fill(); inputs.forEach(i => i.oninput = fill);
+    $$("#ty .chip", el).forEach(b => b.onclick = () => { $$("#ty .chip", el).forEach(x => x.classList.remove("on")); b.classList.add("on"); });
+    const go2 = async lib => { const nm = inputs.map(i => i.value.trim()); if (!nm[0] || !nm[1]) return toast("Building and project, please (area and unit are optional)");
+      const id = await ensurePath(nm); S.sticky = { node: id, type: $("#ty .on", el)?.dataset.t || "Progress Update", tags: $("#tg", el).value.split(",").map(s => s.trim()).filter(Boolean), desc: $("#ds", el).value.trim() };
+      close(); S.cur = id; render(); (lib ? $("#pick") : $("#cam")).click(); };
+    $("#go", el).onclick = () => go2(false); $("#lib", el).onclick = () => go2(true); }); }
+for (const inp of [$("#cam"), $("#pick")]) inp.onchange = async e => { const fs = [...e.target.files]; e.target.value = ""; if (!fs.length) return; toast(`Filing ${fs.length}…`);
+  const made = await addPhotos(fs, S.sticky || { node: S.cur }); if (made?.length && e.target.id === "cam") setTimeout(() => toast(`${made.length} filed in ${pathText(made[0].node)}`, "Shoot more", () => $("#cam").click()), 300); };
+$("#fab").onclick = () => S.sticky && S.sticky.node === S.cur && S.cur ? sheet("📷 Shoot", `<div class="card list"><button class="it" id="same"><span class="ic">📷</span><span><div class="tt">Keep shooting here</div><div class="ss">${esc(pathText(S.sticky.node))} · ${esc(S.sticky.type)}</div></span></button><button class="it" id="chg"><span class="ic">🧭</span><span><div class="tt">Somewhere else or another kind</div></span></button></div>`,
+  (el, close) => { $("#same", el).onclick = () => { close(); $("#cam").click(); }; $("#chg", el).onclick = () => { close(); shootSheet(); }; }) : shootSheet();
+
+/* ---------- the viewer: full size, zoom, pan, swipe ---------- */
+function openViewer(ids, i) { S.viewer = { ids, i }; try { history.pushState({ v: 1, cur: S.cur, tab: S.tab }, ""); } catch { } drawViewer(); }
+function closeViewer() { $(".vw")?.remove(); S.viewer = null; render(); }
+async function drawViewer() { $(".vw")?.remove(); const { ids, i } = S.viewer, p = S.photos.find(x => x.id === ids[i]); if (!p) return closeViewer();
+  const v = document.createElement("div"); v.className = "vw"; document.body.appendChild(v);
+  v.innerHTML = `<div class="bar"><button class="ib" id="vx" title="Back">‹</button><div class="t"><b>${esc(p.item)} · ${esc(p.type)}</b>${esc(pathText(p.node))} · ${dshow(p.taken)} ${tshow(p.taken)}${p.by ? " · " + esc(p.by) : ""}</div>
+    <button class="ib" id="vs" title="${p.flat ? "Show the original" : ""}" style="${p.flat ? "" : "display:none"}">◐</button><button class="ib" id="vh" title="Help">?</button></div>
+    <div class="stage" id="stg"><img id="vimg" alt=""></div>
+    <div class="foot"><span style="flex:1;min-width:140px">${p.desc ? esc(p.desc) : `<i style="opacity:.6">No words yet</i>`}${p.tags.length ? " · " + p.tags.map(t => `<span class="pill gold">${esc(t)}</span>`).join(" ") : ""}</span>
+      <button class="btn l" id="ved">📝 Details</button><button class="btn l" id="vmk">✏️ Mark up</button><button class="btn l" id="vpin">📍 Pin on plan</button><button class="btn l" id="vdl">⬇︎ Save</button><button class="btn l" id="vdel">🗑️</button>
+      <span style="width:100%;text-align:center;opacity:.6;font-size:12px">${i + 1} of ${ids.length} · ${p.w && p.h ? `${p.w}×${p.h}` : ""} · ${(p.size / 1e6).toFixed(1)} MB, full size</span></div>`;
+  const img = $("#vimg", v); let showFlat = !!p.flat; const set = async () => { img.src = await urlOf(showFlat ? p.flat : p.orig); }; await set(); img.onload = () => zp.fit();
+  const zp = zoomPan($("#stg", v), img, { swipe: d => { const j = S.viewer.i + d; if (j >= 0 && j < ids.length) { S.viewer.i = j; drawViewer(); } } });
+  $("#vx", v).onclick = () => history.back(); $("#vh", v).onclick = help; $("#vs", v).onclick = async () => { showFlat = !showFlat; await set(); toast(showFlat ? "Marked-up copy" : "The original"); };
+  $("#ved", v).onclick = () => editDetails(p); $("#vmk", v).onclick = () => markup(p); $("#vpin", v).onclick = () => pinOnPlan(p);
+  $("#vdl", v).onclick = async () => { const a = document.createElement("a"); a.href = await urlOf(showFlat ? p.flat : p.orig); a.download = `${p.item}_${dkey(p.taken)}${showFlat ? "_marked" : ""}.jpg`; a.click(); };
+  $("#vdel", v).onclick = async () => { p.gone = 1; await DB.put("photos", p); ids.splice(i, 1); undoable(`${p.item} taken out`, async () => { delete p.gone; await DB.put("photos", p); }); if (!ids.length) return history.back(); S.viewer.i = Math.min(i, ids.length - 1); drawViewer(); };
+  v.tabIndex = 0; v.focus(); v.onkeydown = e => { if (e.key === "ArrowRight") zp.opt.swipe(1); if (e.key === "ArrowLeft") zp.opt.swipe(-1); if (e.key === "Escape") history.back(); }; }
+function zoomPan(stage, el, opt = {}) {   // pinch, wheel, drag, double-tap; swipe when not zoomed
+  const z = { s: 1, x: 0, y: 0, base: 1, opt }; const pts = new Map(); let start = null, moved = 0, lastTap = 0;
+  const apply = () => el.style.transform = `translate(${z.x}px,${z.y}px) scale(${z.s})`;
+  z.fit = () => { const W = stage.clientWidth, H = stage.clientHeight, w = el.naturalWidth || el.width, h = el.naturalHeight || el.height; if (!w) return; z.base = z.s = Math.min(W / w, H / h); z.x = (W - w * z.s) / 2; z.y = (H - h * z.s) / 2; apply(); };
+  const zoomAt = (k, cx, cy) => { const ns = Math.max(z.base * .9, Math.min(z.base * 14, z.s * k)); z.x = cx - (cx - z.x) * ns / z.s; z.y = cy - (cy - z.y) * ns / z.s; z.s = ns; apply(); };
+  stage.addEventListener("wheel", e => { e.preventDefault(); const r = stage.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * .0016), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  stage.onpointerdown = e => { if (opt.draw?.()) return; stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; start = { x: z.x, y: z.y, px: e.clientX, py: e.clientY, s: z.s, d: pts.size === 2 ? dist() : 0 };
+    if (pts.size === 1) { const now = Date.now(); if (now - lastTap < 280) { const r = stage.getBoundingClientRect(); z.s > z.base * 1.3 ? z.fit() : zoomAt(2.6, e.clientX - r.left, e.clientY - r.top); } lastTap = now; } };
+  const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+  stage.onpointermove = e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 2) { const d = dist(), [a, b] = [...pts.values()], r = stage.getBoundingClientRect(); if (start.d) zoomAt(d / start.d, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); start.d = d; moved = 99; return; }
+    const dx = e.clientX - start.px, dy = e.clientY - start.py; moved = Math.max(moved, Math.abs(dx) + Math.abs(dy)); if (z.s > z.base * 1.02) { z.x = start.x + dx; z.y = start.y + dy; apply(); } };
+  stage.onpointerup = stage.onpointercancel = e => { if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId);
+    if (!pts.size && z.s <= z.base * 1.02 && opt.swipe) { const dx = e.clientX - start.px; if (Math.abs(dx) > 60 && moved < 400) opt.swipe(dx < 0 ? 1 : -1); } if (pts.size === 1) { const [p] = [...pts.values()]; start = { ...start, x: z.x, y: z.y, px: p[0], py: p[1], d: 0 }; } };
+  addEventListener("resize", () => z.fit()); return z; }
+function editDetails(p) { sheet(`${esc(p.item)} details`, `<label class="f">Kind of record</label><div class="chips" id="ty">${TYPES.map(([t]) => `<button class="chip ${p.type === t ? "on" : ""}" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+  <label class="f">Words</label><textarea id="ds" rows="3">${esc(p.desc)}</textarea><label class="f">Tags</label><input type="text" id="tg" value="${esc(p.tags.join(", "))}">
+  <label class="f">Taken by</label><select id="by"><option value="">—</option>${S.kv.company.people.map(x => `<option ${x === p.by ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
+  <div id="qbox"></div>
+  <div class="row" style="margin-top:14px"><button class="btn l" id="mv">↪️ Move to another folder</button><span style="flex:1"></span><button class="btn" id="ok">Save</button></div>`, (el, close) => {
+  const qbox = $("#qbox", el); const drawQ = t => { qbox.innerHTML = t === "Spall repair" ? `<label class="f">Repair seen (for the pay-app check)</label><div class="row"><select id="qc" style="flex:2">${S.prices.map(r => `<option value="${r.id}" ${p.qty?.code === r.id ? "selected" : ""}>${esc(r.name)} (${esc(r.unit)})</option>`).join("")}</select><input type="number" id="qn" step="any" style="flex:1" placeholder="Qty" value="${p.qty?.n ?? ""}"></div>` : ""; };
+  drawQ(p.type); $$("#ty .chip", el).forEach(b => b.onclick = () => { $$("#ty .chip", el).forEach(x => x.classList.remove("on")); b.classList.add("on"); drawQ(b.dataset.t); });
+  $("#mv", el).onclick = () => { close(); pickFolder("Move this photo to…", async to => { if (!to) return; const old = p.node; p.node = to; await DB.put("photos", p); undoable("Moved", async () => { p.node = old; await DB.put("photos", p); }); S.viewer && drawViewer(); }); };
+  $("#ok", el).onclick = async () => { const old = structuredClone({ type: p.type, desc: p.desc, tags: p.tags, by: p.by, qty: p.qty }); p.type = $("#ty .on", el)?.dataset.t || p.type; p.desc = $("#ds", el).value.trim(); p.tags = $("#tg", el).value.split(",").map(s => s.trim()).filter(Boolean); p.by = $("#by", el).value;
+    p.qty = p.type === "Spall repair" && $("#qn", el)?.value ? { code: $("#qc", el).value, n: +$("#qn", el).value } : null; await DB.put("photos", p); close(); undoable("Saved", async () => { Object.assign(p, old); await DB.put("photos", p); S.viewer && drawViewer(); }); S.viewer && drawViewer(); }; }); }
+/* ---------- Mark up: red arrows, boxes, circles, measured lines, words. The original is never touched. ---------- */
+const MTOOLS = [["move", "✋", "Move and zoom"], ["arrow", "➚", "Arrow"], ["box", "▭", "Box"], ["ring", "◯", "Circle"], ["measure", "↔", "Measured line"], ["pen", "✎", "Pen"], ["text", "T", "Words"]];
+const MCOL = ["#e8202a", "#ffd23a", "#ffffff", "#111111", "#1e88e5"];
+async function markup(p) {
+  const shapes = structuredClone(p.marks || []), redo = []; let tool = "arrow", col = MCOL[0];
+  const v = document.createElement("div"); v.className = "vw"; v.style.zIndex = 70; document.body.appendChild(v);
+  v.innerHTML = `<div class="bar"><button class="ib" id="mx" title="Cancel">✕</button><div class="t"><b>Mark up ${esc(p.item)}</b>Draw on it; the original stays as it was</div><button class="ib" id="mh">?</button><button class="btn g" id="msave">Save</button></div>
+    <div class="stage" id="mst"><canvas id="mc"></canvas></div>
+    <div class="foot"><div class="tools" id="mt">${MTOOLS.map(([k, i, n]) => `<button data-k="${k}" title="${n}" class="${k === tool ? "on" : ""}">${i}</button>`).join("")}</div>
+    <div class="tools">${MCOL.map(c => `<button class="sw ${c === col ? "on" : ""}" data-c="${c}" style="background:${c}"></button>`).join("")}</div>
+    <div class="tools"><button id="mu" title="Undo">↶</button><button id="mr" title="Redo">↷</button><button id="mclr" title="Clear all">⌫</button></div></div>`;
+  const img = new Image(); img.src = await urlOf(p.orig); await img.decode().catch(() => { });
+  const c = $("#mc", v), W = img.naturalWidth, H = img.naturalHeight, k = Math.min(1, 4096 / Math.max(W, H)); c.width = Math.round(W * k); c.height = Math.round(H * k);
+  const g = c.getContext("2d"), lw = Math.max(c.width, c.height) / 190;
+  const zp = zoomPan($("#mst", v), c, { draw: () => tool !== "move" }); zp.fit();
+  const drawShape = (s, ctx, sc = 1) => { ctx.save(); ctx.strokeStyle = ctx.fillStyle = s.c; ctx.lineWidth = lw * sc; ctx.lineCap = ctx.lineJoin = "round"; const P = q => [q[0] * c.width * sc, q[1] * c.height * sc]; const [a, b] = [P(s.a), P(s.b || s.a)];
+    ctx.shadowColor = "#0008"; ctx.shadowBlur = lw * sc * .6;
+    if (s.t === "arrow" || s.t === "measure") { ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), hl = lw * sc * 4.2;
+      const head = (x, y, an) => { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - hl * Math.cos(an - .45), y - hl * Math.sin(an - .45)); ctx.lineTo(x - hl * Math.cos(an + .45), y - hl * Math.sin(an + .45)); ctx.closePath(); ctx.fill(); };
+      head(...b, ang); if (s.t === "measure") { head(...a, ang + Math.PI); if (s.txt) label(ctx, s.txt, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, sc, s.c); } }
+    else if (s.t === "box") { ctx.strokeRect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); }
+    else if (s.t === "ring") { ctx.beginPath(); ctx.ellipse((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.abs(b[0] - a[0]) / 2 || 1, Math.abs(b[1] - a[1]) / 2 || 1, 0, 0, 7); ctx.stroke(); }
+    else if (s.t === "pen") { ctx.beginPath(); s.pts.forEach((q, i) => { const [x, y] = P(q); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); }
+    else if (s.t === "text") label(ctx, s.txt, a[0], a[1], sc, s.c);
+    ctx.restore(); };
+  const label = (ctx, txt, x, y, sc, cl) => { const fs = lw * sc * 5.2; ctx.shadowBlur = 0; ctx.font = `700 ${fs}px Helvetica,Arial`; const w = ctx.measureText(txt).width + fs * .7, h = fs * 1.35;
+    ctx.fillStyle = cl === "#ffffff" || cl === "#ffd23a" ? "#000c" : "#fff"; ctx.strokeStyle = cl; ctx.lineWidth = lw * sc * .55; ctx.beginPath(); ctx.roundRect?.(x - w / 2, y - h / 2, w, h, fs * .25) ?? ctx.rect(x - w / 2, y - h / 2, w, h); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = cl === "#ffffff" ? "#fff" : cl === "#111111" ? "#111" : cl; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(txt, x, y + fs * .04); };
+  const paint = (live) => { g.clearRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height); for (const s of shapes) drawShape(s, g); if (live) drawShape(live, g); };
+  paint();
+  const toImg = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+  let live = null; const st = $("#mst", v);
+  st.addEventListener("pointerdown", e => { if (tool === "move") return; e.preventDefault(); st.setPointerCapture(e.pointerId); const q = toImg(e);
+    if (tool === "text") { const txt = prompt("Words to put here:"); if (txt) { shapes.push({ t: "text", a: q, txt, c: col }); redo.length = 0; paint(); } return; }
+    live = tool === "pen" ? { t: "pen", pts: [q], c: col } : { t: tool, a: q, b: q, c: col }; }, true);
+  st.addEventListener("pointermove", e => { if (!live) return; const q = toImg(e); live.t === "pen" ? live.pts.push(q) : live.b = q; paint(live); }, true);
+  st.addEventListener("pointerup", () => { if (!live) return; const s = live; live = null; if (s.t !== "pen" && Math.hypot(s.a[0] - s.b[0], s.a[1] - s.b[1]) < .008) return paint();
+    if (s.t === "measure") s.txt = prompt("Measurement to show (for example 143\" or 27.9 LF):", "") || ""; shapes.push(s); redo.length = 0; paint(); }, true);
+  $$("#mt button", v).forEach(b => b.onclick = () => { tool = b.dataset.k; $$("#mt button", v).forEach(x => x.classList.toggle("on", x === b)); });
+  $$("[data-c]", v).forEach(b => b.onclick = () => { col = b.dataset.c; $$("[data-c]", v).forEach(x => x.classList.toggle("on", x === b)); });
+  $("#mu", v).onclick = () => { shapes.length && redo.push(shapes.pop()); paint(); }; $("#mr", v).onclick = () => { redo.length && shapes.push(redo.pop()); paint(); };
+  $("#mclr", v).onclick = () => { if (shapes.length) { redo.push(...shapes.splice(0).reverse()); paint(); toast("Cleared (↷ brings it back)"); } };
+  $("#mx", v).onclick = () => v.remove(); $("#mh", v).onclick = () => sheet("Mark up", `<ul class="help"><li>Pick a tool, then drag on the photo. <b>↔</b> draws a line with arrows at both ends and asks for the measurement to show.</li><li><b>✋</b> moves and zooms (or pinch / mouse wheel any time).</li><li>↶ and ↷ undo and redo. The original photo is kept; reports use the marked-up copy.</li></ul>`);
+  $("#msave", v).onclick = async () => { const old = { marks: p.marks, flat: p.flat, flatThumb: p.flatThumb };
+    if (!shapes.length) { Object.assign(p, { marks: null, flat: null, flatThumb: null }); }
+    else { const f = document.createElement("canvas"); f.width = W; f.height = H; const fg = f.getContext("2d"); fg.drawImage(img, 0, 0); const sc = W / c.width; for (const s of shapes) drawShape(s, fg, sc);
+      const blob = await new Promise(r => f.toBlob(r, "image/jpeg", .93)); p.marks = shapes; p.flat = await putBlob(blob); p.flatThumb = await putBlob((await shrink(blob)).thumb); }
+    await DB.put("photos", p); v.remove(); undoable("Mark-up saved", async () => { Object.assign(p, old); await DB.put("photos", p); S.viewer && drawViewer(); }); S.viewer && drawViewer(); };
+}
+
+/* ---------- Plans with pins ---------- */
+const plansFor = id => S.plans.filter(pl => !pl.gone && path(id).some(n => n.id === pl.node));
+function plansSheet(id) { const own = S.plans.filter(p => !p.gone && p.node === id), up = plansFor(id).filter(p => p.node !== id);
+  sheet("🗺️ Plans", `<div style="color:var(--dim);font-size:13.5px">Add a plan sheet or elevation (a photo or picture of it). Then pin photos on it so reports show where they were taken.</div>
+    <div class="card list" style="margin-top:10px">${[...own, ...up].map(p => `<button class="it" data-pl="${p.id}"><span class="ic">🗺️</span><span><div class="tt">${esc(p.name)}</div><div class="ss">${esc(pathText(p.node))} · ${S.photos.filter(x => !x.gone && x.pins?.some(q => q.plan === p.id)).length} pins</div></span></button>`).join("") || `<div class="empty">No plans here yet.</div>`}</div>
+    <div class="row" style="margin-top:12px"><label class="btn g" style="flex:1;text-align:center">＋ Add a plan sheet<input type="file" id="plf" accept="image/*" hidden></label></div>`, (el, close) => {
+    $$("[data-pl]", el).forEach(b => b.onclick = () => { close(); planView(S.plans.find(x => x.id === b.dataset.pl)); });
+    $("#plf", el).onchange = async e => { const f = e.target.files[0]; if (!f) return; const nm = prompt("Name this plan (e.g. East elevation, Floor 12):", f.name.replace(/\.\w+$/, "")) || f.name;
+      const { w, h } = await shrink(f, 64); const pl = { id: uid(), node: id, name: nm, img: await putBlob(f), w, h, added: Date.now() }; S.plans.push(pl); await DB.put("plans", pl); close(); planView(pl); }; }); }
+async function planView(pl, placing) {
+  const v = document.createElement("div"); v.className = "vw"; v.style.zIndex = 70; document.body.appendChild(v);
+  v.innerHTML = `<div class="bar"><button class="ib" id="px">‹</button><div class="t"><b>${esc(pl.name)}</b>${placing ? "Tap where the photo was taken" : esc(pathText(pl.node))}</div><button class="ib" id="pdel" title="Take this plan out" style="${placing ? "display:none" : ""}">🗑️</button></div>
+    <div class="stage" id="pst"><div id="pw" style="position:absolute;left:0;top:0;transform-origin:0 0"><img id="pimg" style="position:static;display:block;max-width:none"><div id="pins"></div></div></div>
+    <div class="foot">${placing ? "Pinch to zoom, then tap the spot." : "Tap a pin to open its photo."}</div>`;
+  const img = $("#pimg", v); img.src = await urlOf(pl.img); await img.decode().catch(() => { }); const wrap = $("#pw", v); wrap.naturalWidth = img.naturalWidth; wrap.naturalHeight = img.naturalHeight;
+  const zp = zoomPan($("#pst", v), wrap); zp.fit();
+  const drawPins = () => { const on = S.photos.filter(x => !x.gone && x.pins?.some(q => q.plan === pl.id));
+    $("#pins", v).innerHTML = on.map(x => { const q = x.pins.find(q => q.plan === pl.id); return `<button class="pin" data-ph="${x.id}" style="left:${q.x * 100}%;top:${q.y * 100}%;transform:scale(${1 / zp.s * .9})"><i></i><b>${esc(x.item.slice(1).replace(/^0+/, ""))}</b></button>`; }).join("");
+    $$("[data-ph]", v).forEach(b => b.onclick = e => { e.stopPropagation(); if (placing) return; v.remove(); const ids = on.map(x => x.id); openViewer(ids, ids.indexOf(b.dataset.ph)); }); };
+  drawPins(); $("#pst", v).addEventListener("wheel", () => requestAnimationFrame(drawPins)); $("#pst", v).addEventListener("pointerup", () => requestAnimationFrame(drawPins));
+  $("#pins", v).style.cssText = "position:absolute;inset:0";
+  if (placing) { let down = null; $("#pst", v).addEventListener("pointerdown", e => down = [e.clientX, e.clientY]);
+    $("#pst", v).addEventListener("click", async e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8) return; const r = img.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; if (x < 0 || y < 0 || x > 1 || y > 1) return;
+      const p = placing, old = structuredClone(p.pins || []); p.pins = (p.pins || []).filter(q => q.plan !== pl.id).concat({ plan: pl.id, x, y }); await DB.put("photos", p); v.remove(); undoable(`${p.item} pinned on ${pl.name}`, async () => { p.pins = old; await DB.put("photos", p); }); S.viewer && drawViewer(); }); }
+  $("#px", v).onclick = () => v.remove();
+  $("#pdel", v).onclick = async () => { pl.gone = 1; await DB.put("plans", pl); v.remove(); undoable(`${pl.name} taken out`, async () => { delete pl.gone; await DB.put("plans", pl); }); render(); };
+}
+function pinOnPlan(p) { const pls = plansFor(p.node); if (!pls.length) return sheet("📍 Pin on plan", `<div class="empty">No plan sheets for ${esc(pathText(p.node))} yet.<br>Add one in the folder (🗺️ Plans) and come back.</div>`);
+  if (pls.length === 1) return planView(pls[0], p);
+  sheet("📍 Which plan?", `<div class="card list">${pls.map(pl => `<button class="it" data-pl="${pl.id}"><span class="ic">🗺️</span><span class="tt">${esc(pl.name)}</span></button>`).join("")}</div>`, (el, close) => $$("[data-pl]", el).forEach(b => b.onclick = () => { close(); planView(S.plans.find(x => x.id === b.dataset.pl), p); })); }
+/* ================= Emails: read .eml and Outlook .msg, keep every attachment, file to the unit or topic ================= */
+const td = (b, cs = "utf-8") => { try { return new TextDecoder(cs.replace(/^(us-ascii|ascii)$/i, "utf-8")).decode(b); } catch { return new TextDecoder().decode(b); } };
+const b64 = s => { const bin = atob(s.replace(/[^A-Za-z0-9+/=]/g, "")); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+const qp = s => { const out = []; const t = s.replace(/=\r?\n/g, ""); for (let i = 0; i < t.length; i++) { if (t[i] === "=" && /^[0-9A-F]{2}$/i.test(t.substr(i + 1, 2))) { out.push(parseInt(t.substr(i + 1, 2), 16)); i += 2; } else { const c = t.charCodeAt(i); if (c < 128) out.push(c); else out.push(...new TextEncoder().encode(t[i])); } } return new Uint8Array(out); };
+const words = s => String(s || "").replace(/=\?([^?]+)\?([BQ])\?([^?]*)\?=\s*/gi, (_, cs, e, t) => td(e.toUpperCase() === "B" ? b64(t) : qp(t.replace(/_/g, " ")), cs));
+function mimeParse(raw) {          // raw: a "binary" string (one char per byte)
+  const i = raw.search(/\r?\n\r?\n/); const head = i < 0 ? raw : raw.slice(0, i), body = i < 0 ? "" : raw.slice(i).replace(/^\r?\n\r?\n/, "");
+  const H = {}; for (const ln of head.replace(/\r?\n[ \t]+/g, " ").split(/\r?\n/)) { const m = ln.match(/^([\w-]+):\s*(.*)$/); if (m) H[m[1].toLowerCase()] ??= m[2]; }
+  const ct = H["content-type"] || "text/plain", typ = ct.split(";")[0].trim().toLowerCase(), prm = k => (ct.match(new RegExp(k + '\\*?="?([^";]+)"?', "i")) || [])[1];
+  const part = { H, typ, cs: prm("charset") || "utf-8", parts: [] };
+  if (typ.startsWith("multipart/")) { const bd = prm("boundary"); if (bd) for (const chunk of body.split("--" + bd).slice(1)) { if (chunk.startsWith("--")) break; part.parts.push(mimeParse(chunk.replace(/^\r?\n/, ""))); } }
+  else { const enc = (H["content-transfer-encoding"] || "").toLowerCase(); const bytes = Uint8Array.from(body, c => c.charCodeAt(0) & 255);
+    part.bytes = enc === "base64" ? b64(body) : enc === "quoted-printable" ? qp(body) : bytes;
+    const cd = H["content-disposition"] || ""; part.name = words((cd.match(/filename\*?="?([^";]+)"?/i) || [])[1] || prm("name") || ""); part.att = /attachment/i.test(cd) || (!!part.name && !typ.startsWith("text/")) || (!!part.name && /attachment|inline/i.test(cd) && !/text\/(plain|html)/.test(typ)); }
+  return part; }
+function parseEml(buf) { let raw = ""; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 32768) raw += String.fromCharCode.apply(null, u.subarray(i, i + 32768));
+  const top = mimeParse(raw); let text = "", html = ""; const atts = [];
+  const walk = p => { if (p.parts.length) return p.parts.forEach(walk); if (p.att) return atts.push({ name: p.name || "attachment", type: p.typ, bytes: p.bytes });
+    if (p.typ === "text/plain" && !text) text = td(p.bytes, p.cs); else if (p.typ === "text/html" && !html) html = td(p.bytes, p.cs);
+    else if (p.typ === "message/rfc822") atts.push({ name: (p.name || "forwarded") + ".eml", type: "message/rfc822", bytes: p.bytes }); };
+  walk(top); const H = top.H;
+  return { subject: words(H.subject || "(no subject)"), from: words(H.from || ""), to: words(H.to || ""), cc: words(H.cc || ""), date: Date.parse(H.date || "") || Date.now(), text: text || htmlText(html), html, atts, msgid: H["message-id"] || "" }; }
+const htmlText = h => { if (!h) return ""; const d = new DOMParser().parseFromString(h.replace(/<(br|\/p|\/div|\/tr|\/li)[^>]*>/gi, "\n$&"), "text/html"); return (d.body?.textContent || "").replace(/\n{3,}/g, "\n\n").trim(); };
+function parseMsg(buf) {          // Outlook .msg = a Compound File; read subject, people, date, body and attachments
+  const v = new DataView(buf), u8 = new Uint8Array(buf); if (v.getUint32(0, true) !== 0xE011CFD0) throw new Error("not an Outlook .msg");
+  const ss = 1 << v.getUint16(30, true), mss = 1 << v.getUint16(32, true), nFat = v.getUint32(44, true), dirStart = v.getUint32(48, true), miniCut = v.getUint32(56, true), miniStart = v.getUint32(60, true), difStart = v.getUint32(68, true);
+  const sec = n => (n + 1) * ss; const fatSecs = []; for (let i = 0; i < 109 && fatSecs.length < nFat; i++) fatSecs.push(v.getUint32(76 + i * 4, true));
+  for (let d = difStart; d < 0xFFFFFFFA && fatSecs.length < nFat;) { for (let i = 0; i < ss / 4 - 1 && fatSecs.length < nFat; i++) fatSecs.push(v.getUint32(sec(d) + i * 4, true)); d = v.getUint32(sec(d) + ss - 4, true); }
+  const FAT = []; for (const f of fatSecs) for (let i = 0; i < ss / 4; i++) FAT.push(v.getUint32(sec(f) + i * 4, true));
+  const chain = (s, tbl) => { const o = []; for (let n = 0; s < 0xFFFFFFFA && n < 1e6; n++) { o.push(s); s = tbl[s]; } return o; };
+  const readBig = (s, size) => { const out = new Uint8Array(size); let o = 0; for (const c of chain(s, FAT)) { const n = Math.min(ss, size - o); if (n <= 0) break; out.set(u8.subarray(sec(c), sec(c) + n), o); o += n; } return out; };
+  const dirBytes = (() => { const c = chain(dirStart, FAT); const o = new Uint8Array(c.length * ss); c.forEach((s, i) => o.set(u8.subarray(sec(s), sec(s) + ss), i * ss)); return o; })();
+  const dv = new DataView(dirBytes.buffer); const E = [];
+  for (let i = 0; i < dirBytes.length / 128; i++) { const b = i * 128, nl = dv.getUint16(b + 64, true); if (!nl) { E.push(null); continue; } let name = ""; for (let j = 0; j < nl / 2 - 1; j++) name += String.fromCharCode(dv.getUint16(b + j * 2, true));
+    E.push({ name, type: dv.getUint8(b + 66), l: dv.getUint32(b + 68, true), r: dv.getUint32(b + 72, true), ch: dv.getUint32(b + 76, true), start: dv.getUint32(b + 116, true), size: dv.getUint32(b + 120, true) }); }
+  const root = E[0], mini = root.size ? readBig(root.start, root.size) : new Uint8Array(0);
+  const MINIFAT = (() => { const o = []; if (miniStart < 0xFFFFFFFA) for (const c of chain(miniStart, FAT)) for (let i = 0; i < ss / 4; i++) o.push(v.getUint32(sec(c) + i * 4, true)); return o; })();
+  const readMini = (s, size) => { const out = new Uint8Array(size); let o = 0; for (const c of chain(s, MINIFAT)) { const n = Math.min(mss, size - o); if (n <= 0) break; out.set(mini.subarray(c * mss, c * mss + n), o); o += n; } return out; };
+  const data = e => e.size < miniCut ? readMini(e.start, e.size) : readBig(e.start, e.size);
+  const children = i => { const out = [], st = [E[i]?.ch]; while (st.length) { const k = st.pop(); if (k === undefined || k >= 0xFFFFFFFA || !E[k]) continue; out.push(k); st.push(E[k].l, E[k].r); } return out; };
+  const props = idx => { const m = {}; for (const k of children(idx)) { const e = E[k]; const mm = e.name.match(/^__substg1\.0_([0-9A-F]{4})([0-9A-F]{4})/i); if (mm && e.type === 2) m[mm[1].toUpperCase() + mm[2].toUpperCase()] = data(e); } return m; };
+  const str = (m, id) => m[id + "001F"] ? td(m[id + "001F"], "utf-16le").replace(/\0+$/, "") : m[id + "001E"] ? td(m[id + "001E"]).replace(/\0+$/, "") : "";
+  const P = props(0);
+  let date = Date.now(); const pv = children(0).map(k => E[k]).find(e => e.name === "__properties_version1.0");
+  if (pv) { const pb = data(pv), pd = new DataView(pb.buffer); for (let o = 32; o + 16 <= pb.length; o += 16) { const tag = pd.getUint32(o, true); if (tag === 0x00390040 || tag === 0x0E060040) { const lo = pd.getUint32(o + 8, true), hi = pd.getUint32(o + 12, true); const ms = (hi * 4294967296 + lo) / 1e4 - 11644473600000; if (ms > 0) { date = ms; if (tag === 0x00390040) break; } } } }
+  const atts = []; for (const k of children(0)) { const e = E[k]; if (!/^__attach_version1\.0_/.test(e.name)) continue; const A = props(k); const name = str(A, "3707") || str(A, "3704") || "attachment", bytes = A["37010102"];
+    if (bytes) atts.push({ name, type: str(A, "370E") || guessType(name), bytes }); }
+  let html = P["10130102"] ? td(P["10130102"]) : ""; const body = str(P, "1000");
+  return { subject: str(P, "0037") || "(no subject)", from: [str(P, "0C1A"), str(P, "5D01") || str(P, "0C1F")].filter(Boolean).join(" <") + (str(P, "5D01") || str(P, "0C1F") ? ">" : ""), to: str(P, "0E04"), cc: str(P, "0E03"), date, text: body || htmlText(html), html, atts, msgid: str(P, "1035") }; }
+const guessType = n => ({ pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", heic: "image/heic", gif: "image/gif", doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", xls: "application/vnd.ms-excel", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", txt: "text/plain", eml: "message/rfc822" })[(n.split(".").pop() || "").toLowerCase()] || "application/octet-stream";
+// where does it belong? building names, unit numbers and topic words in the subject and text
+function suggest(m) { const hay = `${m.subject}\n${m.text.slice(0, 6000)}`; const low = hay.toLowerCase(); let best = null, score = 0;
+  for (const n of S.nodes) { const nm = n.name.toLowerCase(); if (nm.length < 2) continue; let s = 0;
+    if (n.kind === "unit") { const re = new RegExp(`(?:unit|apt|apartment|#|suite|lanai)\\s*${nm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i"); if (re.test(hay)) s = 6; else if (new RegExp(`\\b${nm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(m.subject)) s = 4; }
+    else if (low.includes(nm)) s = { building: 3, project: 2, area: 2 }[n.kind] + (m.subject.toLowerCase().includes(nm) ? 2 : 0);
+    if (!s) continue; for (const a of path(n.id).slice(0, -1)) if (low.includes(a.name.toLowerCase())) s += 2; if (s > score) { score = s; best = n.id; } }
+  const t = /\bRFI\b|request for information/i.test(hay) ? "RFI" : /submittal/i.test(hay) ? "Submittal" : /change order|\bCO\s?#?\d/i.test(hay) ? "Change order" : /pay ?app|G70[23]|invoice|payment application/i.test(hay) ? "Pay app" : /notice|shut-?off|access/i.test(m.subject) ? "Notice" : /schedule/i.test(m.subject) ? "Schedule" : /warrant/i.test(hay) ? "Warranty" : /\bDPP\b|permit/i.test(hay) ? "Permit (DPP)" : /board|BOD\b|AOAO/i.test(m.subject) ? "Board" : "General";
+  return { node: best, topic: t, sure: score >= 6 }; }
+const threadKey = s => String(s || "").replace(/^\s*((re|fw|fwd|aw|tr)\s*:\s*)+/i, "").replace(/\s+/g, " ").trim().toLowerCase();
+async function readMailFiles(files) { const out = [];
+  for (const f of files) { try { const buf = await f.arrayBuffer(); const isMsg = new DataView(buf).getUint32(0, true) === 0xE011CFD0; const m = isMsg ? parseMsg(buf) : parseEml(buf); m.file = f; m.kind = isMsg ? "msg" : "eml"; out.push(m); }
+    catch (e) { toast(`${f.name}: couldn't read it (${e.message})`); } } return out; }
+async function fileMails(list) { let n = 0; const made = [];
+  for (const m of list) { const dup = S.mails.find(x => !x.gone && ((m.msgid && x.msgid === m.msgid) || (x.subject === m.subject && Math.abs(x.date - m.date) < 60000))); if (dup) continue;
+    const atts = []; for (const a of m.atts) atts.push({ name: a.name, type: a.type, size: a.bytes.length, blob: await putBlob(new Blob([a.bytes], { type: a.type })) });
+    const rec = { id: uid(), node: m.node, topic: m.topic, subject: m.subject, from: m.from, to: m.to, cc: m.cc, date: m.date, text: m.text.slice(0, 200000), atts, raw: await putBlob(m.file, undefined), rawName: m.file.name, kind: m.kind, msgid: m.msgid, thread: threadKey(m.subject), filed: Date.now() };
+    S.mails.push(rec); await DB.put("mails", rec); made.push(rec); n++; }
+  if (n) undoable(`${n} email${n > 1 ? "s" : ""} filed`, async () => { for (const r of made) { r.gone = 1; await DB.put("mails", r); } }); else toast("Those were already filed");
+  render(); }
+const mailRow = r => `<button class="it" data-ml="${r.id}"><span class="ic">${r.atts.length ? "📎" : "✉️"}</span><span style="min-width:0;flex:1"><div class="tt" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.subject)}</div><div class="ss">${esc((r.from || "").replace(/<.*>/, "").trim())} · ${dshow(r.date)} · <span class="pill">${esc(r.topic)}</span> ${r.node ? esc(pathText(r.node)) : `<span class="pill red">not filed</span>`}${r.atts.length ? ` · ${r.atts.length} attachment${r.atts.length > 1 ? "s" : ""}` : ""}</div></span></button>`;
+function drawMail(m) {
+  const cur = S.cur, list = S.mails.filter(x => !x.gone && (!cur || under(x.node, cur)) && (!S.mtopic || x.topic === S.mtopic)).sort((a, b) => b.date - a.date);
+  m.innerHTML = `<div class="drop" id="mdrop"><div style="font-size:30px">✉️</div><b style="font-size:16px">Drag emails here from Outlook</b><br>or <label class="btn l" style="display:inline-block;margin-top:8px">Add emails (.eml / .msg)<input type="file" id="mf" accept=".eml,.msg,message/rfc822,application/vnd.ms-outlook" multiple hidden></label>
+      <div style="font-size:12.5px;margin-top:8px">Every attachment is kept. SiteBook suggests the building, unit and topic.</div></div>
+    <div class="row" style="margin:14px 0 4px"><div class="chips" style="flex:1">${["", ...TOPICS].map(t => `<button class="chip ${(S.mtopic || "") === t ? "on" : ""}" data-tp="${esc(t)}">${t ? esc(t) : "All topics"}</button>`).join("")}</div></div>
+    <div class="row" style="margin:10px 0"><button class="btn" id="mrep">🗂️ Communications report…</button><span style="color:var(--dim);font-size:13px">${cur ? `In ${esc(pathText(cur))} · ` : ""}${list.length} email${list.length === 1 ? "" : "s"}</span></div>
+    <div class="card list">${list.map(mailRow).join("") || `<div class="empty">No emails ${cur ? "in this folder" : "filed"} yet.</div>`}</div>`;
+  const dz = $("#mdrop", m); ["dragenter", "dragover"].forEach(k => dz.addEventListener(k, e => { e.preventDefault(); dz.classList.add("on"); })); dz.addEventListener("dragleave", () => dz.classList.remove("on"));
+  dz.addEventListener("drop", async e => { e.preventDefault(); dz.classList.remove("on"); intake([...e.dataTransfer.files]); });
+  $("#mf", m).onchange = e => { intake([...e.target.files]); e.target.value = ""; };
+  $$("[data-tp]", m).forEach(b => b.onclick = () => { S.mtopic = b.dataset.tp; render(); }); $("#mrep", m).onclick = () => commsSheet(); wireMails(m); }
+function wireMails(m) { $$("[data-ml]", m).forEach(b => b.onclick = () => openMail(S.mails.find(x => x.id === b.dataset.ml))); }
+async function intake(files) { files = files.filter(f => /\.(eml|msg)$/i.test(f.name) || /rfc822|outlook/.test(f.type)); if (!files.length) return toast("Those aren't emails. Drag messages out of Outlook (they arrive as .eml or .msg).");
+  const got = await readMailFiles(files); if (!got.length) return; for (const g of got) Object.assign(g, suggest(g));
+  sheet(`File ${got.length} email${got.length > 1 ? "s" : ""}`, `<div style="color:var(--dim);font-size:13.5px">Check where each one goes. Thread replies follow the first one you set.</div>
+    ${got.map((g, i) => `<div class="card" style="padding:12px;margin-top:10px"><div style="font-weight:650">${esc(g.subject)}</div><div style="font-size:12.5px;color:var(--dim)">${esc(g.from)} · ${dshow(g.date)} ${g.atts.length ? `· 📎 ${g.atts.map(a => esc(a.name)).join(", ")}` : ""}</div>
+      <div class="row" style="margin-top:8px"><button class="btn l" data-where="${i}" style="flex:2;text-align:left">${g.node ? `${g.sure ? "✅" : "💡"} ${esc(pathText(g.node))}` : "📁 Choose a folder…"}</button>
+      <select data-top="${i}" style="flex:1">${TOPICS.map(t => `<option ${t === g.topic ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></div></div>`).join("")}
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn g" id="fileall">File ${got.length > 1 ? "them all" : "it"}</button></div>`, (el, close) => {
+    $$("[data-where]", el).forEach(b => b.onclick = () => pickFolder("File in…", id => { const i = +b.dataset.where; got[i].node = id; const tk = threadKey(got[i].subject); got.forEach((g, j) => { if (j !== i && threadKey(g.subject) === tk) { g.node = id; $(`[data-where="${j}"]`, el).textContent = "✅ " + pathText(id); } }); b.textContent = "✅ " + pathText(id); }));
+    $$("[data-top]", el).forEach(s => s.onchange = () => got[+s.dataset.top].topic = s.value);
+    $("#fileall", el).onclick = async () => { close(); toast("Filing…"); await fileMails(got); }; }); }
+async function openMail(r) { const others = S.mails.filter(x => !x.gone && x.thread === r.thread && x.id !== r.id).sort((a, b) => a.date - b.date);
+  sheet(esc(r.subject), `<div style="font-size:13px;color:var(--dim);line-height:1.5"><b>From</b> ${esc(r.from)}<br><b>To</b> ${esc(r.to)}${r.cc ? `<br><b>Cc</b> ${esc(r.cc)}` : ""}<br>${dshow(r.date)} ${tshow(r.date)} · <span class="pill">${esc(r.topic)}</span> · ${r.node ? esc(pathText(r.node)) : "not filed"}</div>
+    ${r.atts.length ? `<div class="chips" style="margin:10px 0">${r.atts.map((a, i) => `<button class="chip" data-att="${i}">📎 ${esc(a.name)} <span style="color:var(--dim);font-weight:500">${(a.size / 1024).toFixed(0)} KB</span></button>`).join("")}</div>` : ""}
+    <pre style="white-space:pre-wrap;font-family:inherit;font-size:14px;background:#fff;border-radius:12px;padding:12px;max-height:45vh;overflow:auto">${esc(r.text)}</pre>
+    ${others.length ? `<div style="font-size:13px;color:var(--dim);margin-top:6px">Same thread: ${others.length} more email${others.length > 1 ? "s" : ""}</div><div class="card list">${others.map(mailRow).join("")}</div>` : ""}
+    <div class="row" style="margin-top:12px"><button class="btn l" id="mmv">📁 File elsewhere</button><select id="mtp" style="width:auto">${TOPICS.map(t => `<option ${t === r.topic ? "selected" : ""}>${esc(t)}</option>`).join("")}</select><button class="btn l" id="mraw">⬇︎ Original</button><button class="btn l" id="mdel">🗑️</button></div>`, (el, close) => {
+    $$("[data-att]", el).forEach(b => b.onclick = async () => { const a = r.atts[+b.dataset.att]; const u = await urlOf(a.blob); /^image\//.test(a.type) || a.type === "application/pdf" ? open(u, "_blank") : Object.assign(document.createElement("a"), { href: u, download: a.name }).click(); });
+    $("#mmv", el).onclick = () => pickFolder("File in…", async id => { const old = r.node; r.node = id; await DB.put("mails", r); close(); undoable("Filed", async () => { r.node = old; await DB.put("mails", r); }); render(); });
+    $("#mtp", el).onchange = async e => { r.topic = e.target.value; await DB.put("mails", r); render(); };
+    $("#mraw", el).onclick = async () => Object.assign(document.createElement("a"), { href: await urlOf(r.raw), download: r.rawName || "email." + r.kind }).click();
+    $("#mdel", el).onclick = async () => { r.gone = 1; await DB.put("mails", r); close(); undoable("Email taken out", async () => { delete r.gone; await DB.put("mails", r); }); render(); };
+    wireMails(el); }); }
+// Communications report: every thread in a folder and date range, oldest first, with attachments listed
+function commsSheet() { const today = dkey(Date.now()), monthAgo = dkey(Date.now() - 30 * 864e5);
+  sheet("🗂️ Communications report", `<label class="f">Folder</label><button class="btn l" id="cf" style="width:100%;text-align:left">${S.cur ? esc(pathText(S.cur)) : "All buildings"}</button>
+    <div class="row"><div style="flex:1"><label class="f">From</label><input type="date" id="c1" value="${monthAgo}"></div><div style="flex:1"><label class="f">To</label><input type="date" id="c2" value="${today}"></div></div>
+    <label class="f">Topics</label><div class="chips" id="ctp">${TOPICS.map(t => `<button class="chip on" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+    <label class="f">Title</label><input type="text" id="ct" value="Communications summary">
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn g" id="cgo">Make the report</button></div>`, (el, close) => { let where = S.cur;
+    $("#cf", el).onclick = () => pickFolder("Which folder?", id => { where = id; $("#cf", el).textContent = id ? pathText(id) : "All buildings"; }, true);
+    $$("#ctp .chip", el).forEach(b => b.onclick = () => b.classList.toggle("on"));
+    $("#cgo", el).onclick = async () => { const a = new Date($("#c1", el).value + "T00:00").getTime(), b = new Date($("#c2", el).value + "T23:59:59").getTime(), tps = $$("#ctp .on", el).map(x => x.dataset.t);
+      const list = S.mails.filter(x => !x.gone && (!where || under(x.node, where)) && x.date >= a && x.date <= b && tps.includes(x.topic)).sort((x, y) => x.date - y.date);
+      if (!list.length) return toast("No emails in that folder and time"); close();
+      const by = new Map(); for (const x of list) { by.has(x.thread) || by.set(x.thread, []); by.get(x.thread).push(x); }
+      let h = repHead($("#ct", el).value, where) + `<div class="box"><div><b>PERIOD</b>${dshow(a)} – ${dshow(b)}</div><div><b>FOLDER</b>${where ? esc(pathText(where)) : "All buildings"}</div><div><b>CONTENTS</b>${by.size} threads · ${list.length} emails · ${list.reduce((s, x) => s + x.atts.length, 0)} attachments</div></div>`;
+      h += `<table><tr><th>Date</th><th>Thread</th><th>Topic</th><th>Where</th><th>Emails</th></tr>${[...by.values()].map(t => `<tr><td>${new Date(t[0].date).toLocaleDateString()}</td><td>${esc(t[0].subject.replace(/^\s*((re|fw|fwd)\s*:\s*)+/i, ""))}</td><td>${esc(t[0].topic)}</td><td>${esc(t[0].node ? pathText(t[0].node) : "")}</td><td>${t.length}</td></tr>`).join("")}</table>`;
+      for (const t of by.values()) { h += `<h3 style="font-size:12pt;margin:18px 0 4px;border-bottom:1px solid #999">${esc(t[0].subject.replace(/^\s*((re|fw|fwd)\s*:\s*)+/i, ""))}</h3>`;
+        for (const x of t) h += `<div class="mail"><div class="mh"><b>${esc(x.from)}</b> → ${esc(x.to)}${x.cc ? `, cc ${esc(x.cc)}` : ""}<br>${dshow(x.date)} ${tshow(x.date)}${x.atts.length ? ` · 📎 ${x.atts.map(q => esc(q.name)).join(", ")}` : ""}</div><pre>${esc(trimQuoted(x.text))}</pre></div>`; }
+      showReport(h, "Communications report"); }; }); }
+const trimQuoted = t => { const cut = t.search(/\n\s*(On .{6,90} wrote:|From: .+\n\s*Sent: |-----Original Message-----|________________________________)/i); return (cut > 40 ? t.slice(0, cut) : t).trim().slice(0, 8000); };
+document.addEventListener("drop", e => { if (e.defaultPrevented || !e.dataTransfer?.files?.length) return; const fs = [...e.dataTransfer.files]; e.preventDefault();
+  if (fs.some(f => /\.(eml|msg)$/i.test(f.name))) { if (S.tab !== "mail") { S.tab = "mail"; render(); } intake(fs); } else if (fs.some(f => /^image\//.test(f.type)) && S.cur) addPhotos(fs, { node: S.cur }); });
+/* ================= Reports in their own layout ================= */
+const logoTag = async (center) => { const co = S.kv.company; const u = co.logo ? await urlOf(co.logo) : ""; return u ? `<img src="${u}" alt="${esc(co.name)}">` : `<div style="font-size:${center ? 26 : 15}pt;color:#173f5c;font-weight:600">${esc(co.name)}<div style="font-size:7pt;letter-spacing:3px;color:#6b5e52">${esc((co.tagline || "").toUpperCase())}</div></div>`; };
+let LOGO = ""; async function refreshLogo() { LOGO = await logoTag(); }
+function repHead(title, nodeId) { const co = S.kv.company, pr = nodeId ? projectOf(nodeId) || path(nodeId)[0] : null, b = nodeId ? path(nodeId)[0] : null;
+  return `<div class="hd"><div>${pr ? `<b>Project:</b> ${esc(b && b !== pr ? b.name + " - " : "")}${esc(pr.name)}<br>` : ""}<b>Report date:</b> ${new Date().toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })} ${tshow(Date.now())}<br>${co.me ? `<b>Generated by:</b> ${esc(co.me)}<br>` : ""}${co.email ? `<b>Email:</b> ${esc(co.email)}` : ""}</div><div>${LOGO}</div></div><h1>${esc(title)}</h1>`; }
+function showReport(html, title, extra = "") { const pr = $("#print"); pr.innerHTML = `<div class="rep">${html}</div>`;
+  const v = document.createElement("div"); v.className = "vw"; v.style.cssText = "z-index:80;background:#5b6670"; document.body.appendChild(v);
+  v.innerHTML = `<div class="bar" style="background:#173f5c"><button class="ib" id="rx">‹</button><div class="t"><b>${esc(title)}</b>Check it, then print or save as PDF</div>${extra}<button class="btn g" id="rp">🖨️ Print / Save PDF</button></div><div style="flex:1;overflow:auto;padding:14px"><div class="rep" style="padding:28px;box-shadow:0 6px 30px #0006;border-radius:4px">${html}</div></div>`;
+  $("#rx", v).onclick = () => v.remove(); $("#rp", v).onclick = () => { document.title = title; print(); document.title = "SiteBook"; }; return v; }
+async function picURL(p, marked) { return urlOf(marked && p.flat ? p.flat : p.orig); }
+async function planWithPins(pl, ps) { const img = new Image(); img.src = await urlOf(pl.img); await img.decode().catch(() => { }); const c = document.createElement("canvas"), k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight));
+  c.width = img.naturalWidth * k; c.height = img.naturalHeight * k; const g = c.getContext("2d"); g.drawImage(img, 0, 0, c.width, c.height); const r = Math.max(10, c.width / 70);
+  for (const p of ps) { const q = p.pins.find(x => x.plan === pl.id); if (!q) continue; const x = q.x * c.width, y = q.y * c.height; g.fillStyle = "#d62f2f"; g.strokeStyle = "#fff"; g.lineWidth = r / 4; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = "#fff"; g.font = `700 ${r}px Helvetica`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(p.item.slice(1).replace(/^0+/, ""), x, y + 1); }
+  return URL.createObjectURL(await new Promise(ok => c.toBlob(ok, "image/jpeg", .9))); }
+function drawReports(m) { const from = S.repFrom || S.cur;
+  m.innerHTML = `<h2>Make a report</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">
+    ${[["visit", "📋", "Site Visit Report", "Your photos as numbered items with folder, record type, tags and words; marked-up copies, plan pins, your logo."], ["notice", "⚠️", "Non-code notice", "For a unit owner: logo, unit, date, what was found, marked-up photos and a caption."], ["board", "🏛️", "Board update", "Every project's status, this period's numbers and a few photos, for the BOD meeting."], ["log", "🗂️", "Communications report", "Every email thread in a folder and date range, oldest first, attachments listed."]]
+      .map(([k, i, t, d]) => `<button class="card" data-r="${k}" style="padding:16px;text-align:left"><div style="font-size:28px">${i}</div><div style="font-weight:700;font-size:16px;color:var(--navy);margin:6px 0 4px">${t}</div><div style="font-size:13px;color:var(--dim);line-height:1.4">${d}</div></button>`).join("")}</div>
+    <p style="color:var(--dim);font-size:13px;margin-top:16px">Starting folder: <b>${from ? esc(pathText(from)) : "choose one when you start"}</b></p>`;
+  $$("[data-r]", m).forEach(b => b.onclick = () => ({ visit: visitSheet, notice: noticeSheet, board: boardReport, log: commsSheet })[b.dataset.r](from)); }
+function visitSheet(from) { const today = dkey(Date.now());
+  sheet("📋 Site Visit Report", `<label class="f">Folder</label><button class="btn l" id="vf" style="width:100%;text-align:left">${from ? esc(pathText(from)) : "Choose a folder…"}</button>
+    <div class="row"><div style="flex:1"><label class="f">Photos from</label><input type="date" id="v1" value="${today}"></div><div style="flex:1"><label class="f">To</label><input type="date" id="v2" value="${today}"></div></div>
+    <label class="f">Title</label><input type="text" id="vt" value="${from ? esc(path(from).slice(-1)[0].name) + " " : ""}${new Date().toLocaleDateString(undefined, { month: "2-digit", day: "2-digit", year: "2-digit" }).replace(/\//g, "-")} Site Visit Report">
+    <label class="f">Opening words</label><textarea id="vi" rows="3" placeholder="What was done on this visit, and why"></textarea>
+    <label class="f">Weather</label><input type="text" id="vw" placeholder="e.g. Sunny, minimal wind, and hot.">
+    <label class="f">Photos per row (all at once)</label><div class="seg" id="vcols"><button data-n="1">1 big</button><button data-n="2" class="on">2</button><button data-n="3">3</button><button data-n="4">4 small</button></div>
+    <label class="f">Photo size</label><div class="seg" id="vsize"><button data-s="60">Small</button><button data-s="85">Medium</button><button data-s="100" class="on">Full width</button></div>
+    <label class="f">Options</label><div class="chips"><button class="chip on" id="vmk">Use marked-up copies</button><button class="chip on" id="vgrp">Group photos with the same words</button><button class="chip on" id="vpl">Show plan pins</button><button class="chip" id="vqr">Item ID on each</button></div>
+    <div id="vpick" style="margin-top:12px"></div>
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn g" id="vgo">Make the report</button></div>`, (el, close) => { let where = from; const off = new Set();
+    const pool = () => { const a = new Date($("#v1", el).value + "T00:00").getTime(), b = new Date($("#v2", el).value + "T23:59:59").getTime(); return photosIn(where).filter(p => p.taken >= a && p.taken <= b).sort((x, y) => x.taken - y.taken); };
+    const drawPick = async () => { const ps = pool(); $("#vpick", el).innerHTML = ps.length ? `<div style="font-size:13px;color:var(--dim);margin-bottom:6px">${ps.length} photos · tap to leave one out</div><div class="photos">${ps.map(p => `<button class="ph" data-ph="${p.id}" style="${off.has(p.id) ? "opacity:.25" : ""}"><span class="b">${esc(p.item)}</span></button>`).join("")}</div>` : `<div class="empty">No photos in that folder and those dates.</div>`;
+      $$("[data-ph]", el).forEach(async b => { const p = S.photos.find(x => x.id === b.dataset.ph); b.style.backgroundImage = `url(${await urlOf(p.flatThumb || p.thumb)})`; b.onclick = () => { off.has(p.id) ? off.delete(p.id) : off.add(p.id); b.style.opacity = off.has(p.id) ? .25 : 1; }; }); };
+    drawPick(); $("#v1", el).onchange = $("#v2", el).onchange = drawPick;
+    $("#vf", el).onclick = () => pickFolder("Which folder?", id => { where = id; $("#vf", el).textContent = pathText(id); drawPick(); });
+    for (const s of ["#vcols", "#vsize"]) $$(s + " button", el).forEach(b => b.onclick = () => { $$(s + " button", el).forEach(x => x.classList.toggle("on", x === b)); });
+    $$(".chips .chip", el).forEach(b => b.onclick = () => b.classList.toggle("on"));
+    $("#vgo", el).onclick = async () => { if (!where) return toast("Choose a folder first"); const ps = pool().filter(p => !off.has(p.id)); if (!ps.length) return toast("No photos picked");
+      const cols = +$("#vcols .on", el).dataset.n, size = +$("#vsize .on", el).dataset.s, mk = $("#vmk", el).classList.contains("on"), grp = $("#vgrp", el).classList.contains("on"), pl = $("#vpl", el).classList.contains("on");
+      close(); toast("Laying it out…");
+      const items = []; for (const p of ps) { const last = items[items.length - 1]; if (grp && last && last[0].node === p.node && last[0].desc && last[0].desc === p.desc && last[0].type === p.type && p.taken - last[last.length - 1].taken < 20 * 60000) last.push(p); else items.push([p]); }
+      let h = repHead($("#vt", el).value, where); const intro = $("#vi", el).value.trim(), wx = $("#vw", el).value.trim();
+      if (intro) h += intro.split(/\n+/).map(x => `<p>${esc(x)}</p>`).join(""); if (wx) h += `<p>The weather was ${esc(wx.replace(/^the weather was\s*/i, ""))}</p>`;
+      const who = [...new Set(ps.map(p => p.by).filter(Boolean))].join(", ") || S.kv.company.me;
+      h += `<div class="box"><div><b>REPORT DETAILS</b>Capture date: ${[...new Set(ps.map(p => new Date(p.taken).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })))].join(", ")}<br>Captured by: ${esc(who)}</div><div><b>CONTENTS</b>Report items: ${items.length}<br>Photos: ${ps.length}</div></div>`;
+      let i = 0; for (const it of items) { i++; const p = it[0];
+        h += `<div class="item"><div class="ih"><b>Item ${i}</b><span>ID: ${esc(it.map(x => x.item).join(", "))}</span></div><div class="meta"><b>Folder:</b> ${esc(path(p.node).slice(2).map(n => n.name).join(", ") || pathText(p.node))} &nbsp; <b>Record type:</b> <span class="dot" style="background:${typeColor(p.type)}"></span>${esc(p.type)}${p.tags.length ? ` &nbsp; <b>Tags:</b> ${esc(p.tags.join(", "))}` : ""}</div>${p.desc ? `<div class="meta"><b>Description:</b> ${esc(p.desc)}</div>` : ""}
+          <div class="pics" style="grid-template-columns:repeat(${Math.min(cols, it.length + (pl && plansFor(p.node).some(x => p.pins?.some(q => q.plan === x.id)) ? 1 : 0))},1fr);width:${size}%;margin-left:auto;margin-right:auto">`;
+        for (const x of it) h += `<figure><img src="${await picURL(x, mk)}"><figcaption>${new Date(x.taken).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}${$("#vqr", el)?.classList.contains("on") ? " · " + esc(x.item) : ""}</figcaption></figure>`;
+        if (pl) for (const plan of plansFor(p.node)) { const pinned = it.filter(x => x.pins?.some(q => q.plan === plan.id)); if (pinned.length) h += `<figure><img src="${await planWithPins(plan, pinned)}"><figcaption>${esc(plan.name)}</figcaption></figure>`; }
+        h += `</div></div>`; }
+      showReport(h, $("#vt", el).value); }; }); }
+function noticeSheet(from) { const co = S.kv.company, u = from ? path(from) : [];
+  const unit = u.find(n => n.kind === "unit")?.name || "", proj = u.find(n => n.kind === "project")?.name || "", bld = u[0]?.name || "";
+  sheet("⚠️ Non-code notice", `<label class="f">Unit folder</label><button class="btn l" id="nf" style="width:100%;text-align:left">${from ? esc(pathText(from)) : "Choose…"}</button>
+    <div class="row"><div style="flex:1"><label class="f">Unit</label><input type="text" id="nu" value="${esc(unit)}"></div><div style="flex:1"><label class="f">Date</label><input type="date" id="nd" value="${dkey(Date.now())}"></div></div>
+    <label class="f">Who we are (kept for next time)</label><textarea id="nr" rows="3">${esc(S.kv.noticeIntro || `${co.name} (${co.short}) was retained by the AOAO to provide project oversight on the ${bld} ${proj} Project. [Contractor] is the general contractor doing the work.`)}</textarea>
+    <label class="f">What was found</label><textarea id="no" rows="3">During the work in your unit, non-code compliant [electrical / plumbing / framing] was observed. Please see photos below marked in red:</textarea>
+    <label class="f">Caption under the photos</label><input type="text" id="nc" placeholder="e.g. Inside the Opened Exterior Wall & In the Soffit Above the Bathroom Vanity">
+    <label class="f">After the photos (optional)</label><textarea id="na" rows="2" placeholder="What the owner needs to do, and by when"></textarea>
+    <div id="npick" style="margin-top:12px"></div>
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn g" id="ngo">Make the notice</button></div>`, (el, close) => { let where = from; const on = new Set();
+    const drawPick = async () => { const ps = where ? photosIn(where).sort((a, b) => b.taken - a.taken).slice(0, 60) : []; $("#npick", el).innerHTML = ps.length ? `<div style="font-size:13px;color:var(--dim);margin-bottom:6px">Tap the photos to use (marked-up copies are used)</div><div class="photos">${ps.map(p => `<button class="ph" data-ph="${p.id}" style="opacity:${on.has(p.id) ? 1 : .35}"><span class="b">${esc(p.item)}</span>${p.flat ? `<span class="m">✏️</span>` : ""}</button>`).join("")}</div>` : `<div class="empty">Pick the unit folder to see its photos.</div>`;
+      $$("[data-ph]", el).forEach(async b => { const p = S.photos.find(x => x.id === b.dataset.ph); b.style.backgroundImage = `url(${await urlOf(p.flatThumb || p.thumb)})`; b.onclick = () => { on.has(p.id) ? on.delete(p.id) : on.add(p.id); b.style.opacity = on.has(p.id) ? 1 : .35; }; }); };
+    drawPick(); $("#nf", el).onclick = () => pickFolder("Which unit?", id => { where = id; $("#nf", el).textContent = pathText(id); $("#nu", el).value = path(id).find(n => n.kind === "unit")?.name || $("#nu", el).value; drawPick(); });
+    $("#ngo", el).onclick = async () => { S.kv.noticeIntro = $("#nr", el).value; kv("noticeIntro", S.kv.noticeIntro); const ps = S.photos.filter(p => on.has(p.id)).sort((a, b) => a.taken - b.taken); close();
+      const d = new Date($("#nd", el).value + "T12:00"); let h = `<div class="ctr" style="margin-bottom:14px">${(await logoTag(true)).replace("<img", '<img style="max-height:80px;max-width:420px"')}</div>
+        <div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:10px"><span>Unit: ${esc($("#nu", el).value)}</span><span>${d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</span></div>
+        <p>${esc($("#nr", el).value)}</p><p>${esc($("#no", el).value)}</p>`;
+      if (ps.length) { h += `<div class="pics" style="grid-template-columns:repeat(${Math.min(3, ps.length)},1fr)">`; for (const p of ps) h += `<figure><img src="${await picURL(p, true)}" style="aspect-ratio:3/4;object-fit:cover"></figure>`; h += `</div>`; }
+      if ($("#nc", el).value) h += `<div class="cap">${esc($("#nc", el).value)}</div>`; if ($("#na", el).value) h += `<p style="margin-top:14px">${esc($("#na", el).value)}</p>`;
+      showReport(h, `${$("#nu", el).value} Notice`); }; }); }
+async function boardReport(from) { const blds = from ? [path(from)[0]] : kids(null); const since = Date.now() - 31 * 864e5;
+  let h = repHead(`Projects' Update${from ? " - " + path(from)[0].name : ""}`, null) + `<p style="color:#555">Covering ${dshow(since)} to ${dshow(Date.now())}.</p>`;
+  for (const b of blds) for (const pr of kids(b.id)) { const ps = photosIn(pr.id), recent = ps.filter(p => p.taken >= since).sort((a, c) => c.taken - a.taken), issues = ps.filter(p => /Issue|Non-code|Punch/.test(p.type)), ml = mailsIn(pr.id).filter(x => x.date >= since);
+    h += `<div class="item"><div class="ih"><b>${esc(b.name)} - ${esc(pr.name)}</b><span>${esc(S.kv["status_" + pr.id] || "")}</span></div>
+      <table><tr><th>Photos this period</th><th>Open issues / punch</th><th>Emails this period</th><th>Units with activity</th></tr><tr><td>${recent.length}</td><td>${issues.length}</td><td>${ml.length}</td><td>${new Set(recent.map(p => path(p.node).find(n => n.kind === "unit")?.name).filter(Boolean)).size}</td></tr></table>
+      ${S.kv["note_" + pr.id] ? `<p>${esc(S.kv["note_" + pr.id])}</p>` : `<p style="color:#999">(Add a status note for this project in its folder ⋯ menu.)</p>`}
+      ${recent.length ? `<div class="pics" style="grid-template-columns:repeat(3,1fr)">${(await Promise.all(recent.slice(0, 3).map(async p => `<figure><img src="${await picURL(p, true)}"><figcaption>${esc(p.item)} · ${esc(p.desc.slice(0, 60))}</figcaption></figure>`))).join("")}</div>` : ""}</div>`; }
+  showReport(h, "Board update"); }
+
+/* ================= Spall & paint: what we saw × our prices vs what they billed ================= */
+function defaultPrices() { return [["SS", "Shallow spall repair", "SF"], ["DS", "Deep spall repair", "CF"], ["OS", "Overhead spall repair", "SF"], ["VS", "Vertical spall repair", "SF"], ["RB", "Rebar replacement", "LF"], ["CR", "Crack route & seal", "LF"], ["EI", "Epoxy crack injection", "LF"], ["SE", "Slab edge repair", "LF"]].map(([code, name, unit], i) => ({ id: code, code, name, unit, price: 0, order: i })); }
+function drawSpall(m) { const projs = S.nodes.filter(n => n.kind === "project"); const pid = S.spallP && node(S.spallP) ? S.spallP : projs.find(p => /spall/i.test(p.name))?.id || projs[0]?.id; S.spallP = pid;
+  if (!pid) { m.innerHTML = `<div class="empty">Make a building and its spall & paint project first (🏢 Buildings).</div>`; return; }
+  const seen = {}; for (const p of photosIn(pid)) if (p.type === "Spall repair" && p.qty) seen[p.qty.code] = (seen[p.qty.code] || 0) + p.qty.n;
+  const apps = (S.kv["payapps_" + pid] || []).slice().sort((a, b) => a.no - b.no), last = apps[apps.length - 1], allow = +S.kv["allow_" + pid] || 0;
+  const billed = {}; if (last) for (const [k, v] of Object.entries(last.lines)) billed[k] = +v || 0;
+  let tSeen = 0, tBill = 0; const rows = S.prices.sort((a, b) => a.order - b.order).map(r => { const s = seen[r.id] || 0, b = billed[r.id] || 0; tSeen += s * r.price; tBill += b * r.price; const d = b - s;
+    return `<tr><td><b>${esc(r.name)}</b><div style="font-size:12px;color:var(--dim)">${esc(r.unit)} · <button class="pill" data-pr="${r.id}">${r.price ? money(r.price) : "set price"}</button></div></td><td style="text-align:right">${s ? s.toLocaleString() : "–"}</td><td style="text-align:right">${b ? b.toLocaleString() : "–"}</td><td style="text-align:right;${Math.abs(d) > 1e-9 && b ? `color:${d > 0 ? "var(--red)" : "var(--ok)"};font-weight:700` : ""}">${b ? (d > 0 ? "+" : "") + d.toLocaleString() : ""}</td></tr>`; }).join("");
+  m.innerHTML = `<div class="row" style="margin-top:4px"><select id="sp" style="width:auto;flex:1">${projs.map(p => `<option value="${p.id}" ${p.id === pid ? "selected" : ""}>${esc(pathText(p.id))}</option>`).join("")}</select><button class="btn l" id="sal">🔒 Allowance</button></div>
+    <div class="kpi" style="margin-top:12px"><div class="card"><b>${money(tSeen)}</b><span>repairs seen × your prices</span></div><div class="card"><b>${money(tBill)}</b><span>billed to date${last ? ` (pay app ${last.no})` : ""}</span></div>
+      <div class="card"><b style="color:${tBill - tSeen > 0.5 ? "var(--red)" : "var(--ok)"}">${money(tBill - tSeen)}</b><span>billed beyond what you saw</span></div>${allow ? `<div class="card"><b>${money(allow - tBill)}</b><span>🔒 left in the allowance (${Math.round(tBill / allow * 100)}% used)</span></div>` : ""}</div>
+    <div class="card" style="margin-top:12px;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="text-align:left;color:var(--dim);font-size:12px"><th style="padding:10px">Repair</th><th style="text-align:right">Seen</th><th style="text-align:right">Billed</th><th style="text-align:right;padding-right:10px">Difference</th></tr>${rows.replace(/<td/g, '<td style="padding:9px 10px;border-top:1px solid var(--line)"')}</table></div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="spa">＋ Enter a pay app</button><button class="btn l" id="spp">🖨️ Check sheet (internal)</button><button class="btn l" id="spn">＋ Repair type</button></div>
+    <p style="color:var(--dim);font-size:13px;line-height:1.5">"Seen" adds up every photo recorded as <b>Spall repair</b> with a quantity (📝 Details on any photo). Enter the contractor's <b>quantities to date</b> from each pay app; SiteBook flags lines billed beyond what you documented. ${apps.length ? `Pay apps entered: ${apps.map(a => `<button class="pill" data-pa="${a.no}">#${a.no} · ${new Date(a.date).toLocaleDateString()}</button>`).join(" ")}` : ""}</p>`;
+  $("#sp", m).onchange = e => { S.spallP = e.target.value; render(); };
+  $("#sal", m).onclick = () => askName("🔒 Allowance (private, never printed for the contractor)", "e.g. 250000", String(allow || ""), v => { kv("allow_" + pid, +v.replace(/[^\d.]/g, "") || 0); render(); });
+  $$("[data-pr]", m).forEach(b => b.onclick = () => { const r = S.prices.find(x => x.id === b.dataset.pr); askName(`Unit price: ${r.name} (per ${r.unit})`, "e.g. 85", String(r.price || ""), async v => { r.price = +v.replace(/[^\d.]/g, "") || 0; await DB.put("prices", r); render(); }); });
+  $("#spn", m).onclick = () => askName("New repair type (name, unit)", "e.g. Column repair, CF", "", async v => { const [name, unit = "EA"] = v.split(",").map(s => s.trim()); const r = { id: uid(), code: "", name, unit, price: 0, order: S.prices.length }; S.prices.push(r); await DB.put("prices", r); render(); });
+  const payEdit = (pa) => sheet(pa ? `Pay app #${pa.no}` : "Enter a pay app", `<div class="row"><div style="flex:1"><label class="f">Pay app number</label><input type="number" id="pn" value="${pa?.no ?? (apps.length ? last.no + 1 : 1)}"></div><div style="flex:1"><label class="f">Period to</label><input type="date" id="pd" value="${dkey(pa?.date || Date.now())}"></div></div>
+    <div style="font-size:13px;color:var(--dim);margin:10px 2px">Quantities <b>to date</b> (G703 column G, or the contractor's form):</div>${S.prices.map(r => `<div class="row" style="margin:6px 0"><span style="flex:2;font-size:14px">${esc(r.name)} <span style="color:var(--dim)">(${esc(r.unit)})</span></span><input type="number" step="any" data-q="${r.id}" style="flex:1" value="${pa?.lines[r.id] ?? ""}"></div>`).join("")}
+    <div class="row" style="margin-top:14px;justify-content:flex-end">${pa ? `<button class="btn l" id="pdel">🗑️</button>` : ""}<button class="btn g" id="pok">Save</button></div>`, (el, close) => {
+    $("#pok", el).onclick = () => { const lines = {}; $$("[data-q]", el).forEach(i => { if (i.value !== "") lines[i.dataset.q] = +i.value; }); const no = +$("#pn", el).value; const old = S.kv["payapps_" + pid] || [];
+      kv("payapps_" + pid, old.filter(a => a.no !== no && a.no !== pa?.no).concat({ no, date: new Date($("#pd", el).value + "T12:00").getTime(), lines })); close(); undoable("Pay app saved", () => kv("payapps_" + pid, old)); render(); };
+    $("#pdel", el) && ($("#pdel", el).onclick = () => { const old = S.kv["payapps_" + pid]; kv("payapps_" + pid, old.filter(a => a.no !== pa.no)); close(); undoable("Pay app taken out", () => kv("payapps_" + pid, old)); render(); }); });
+  $("#spa", m).onclick = () => payEdit(null); $$("[data-pa]", m).forEach(b => b.onclick = () => payEdit(apps.find(a => a.no === +b.dataset.pa)));
+  $("#spp", m).onclick = () => { let h = repHead("Spall & Paint Pay-App Check (internal)", pid) + `<p style="color:#a51f1f"><b>Internal: contains our pricing${allow ? " and the allowance" : ""}. Not for the contractor.</b></p><table><tr><th>Repair</th><th>Unit</th><th>Unit price</th><th>Seen</th><th>Billed to date</th><th>Difference</th><th>Seen $</th><th>Billed $</th></tr>`;
+    for (const r of S.prices) { const s = seen[r.id] || 0, b = billed[r.id] || 0; if (!s && !b) continue; h += `<tr><td>${esc(r.name)}</td><td>${esc(r.unit)}</td><td>${money(r.price)}</td><td>${s}</td><td>${b}</td><td${b - s > 0 ? ' style="color:#c00;font-weight:700"' : ""}>${b - s}</td><td>${money(s * r.price)}</td><td>${money(b * r.price)}</td></tr>`; }
+    h += `<tr><th colspan="6">Totals</th><th>${money(tSeen)}</th><th>${money(tBill)}</th></tr></table>${allow ? `<p>Allowance ${money(allow)} · billed ${money(tBill)} (${Math.round(tBill / allow * 100)}%) · left ${money(allow - tBill)}</p>` : ""}`;
+    const byArea = new Map(); for (const p of photosIn(pid)) if (p.type === "Spall repair" && p.qty) { const k = path(p.node).slice(2).map(n => n.name).join(" › ") || "(project)"; byArea.set(k, (byArea.get(k) || 0) + p.qty.n * (S.prices.find(r => r.id === p.qty.code)?.price || 0)); }
+    if (byArea.size) h += `<h3 style="font-size:11pt">Seen, by area</h3><table><tr><th>Area / drop / unit</th><th>Seen $</th></tr>${[...byArea].map(([k, v]) => `<tr><td>${esc(k)}</td><td>${money(v)}</td></tr>`).join("")}</table>`;
+    showReport(h, "Pay-app check"); }; }
+/* ================= Close-out packet: straight into a OneDrive folder, or one zip ================= */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipper() {             // stored (no squeezing: photos are already compressed), so originals come out byte for byte
+  const parts = [], cen = []; let off = 0; const enc = new TextEncoder();
+  const dos = d => { const t = new Date(d); return [((t.getHours() << 11) | (t.getMinutes() << 5) | (t.getSeconds() >> 1)) & 0xFFFF, (((t.getFullYear() - 1980) << 9) | ((t.getMonth() + 1) << 5) | t.getDate()) & 0xFFFF]; };
+  return { async add(name, data, when = Date.now()) { const u = data instanceof Uint8Array ? data : typeof data === "string" ? enc.encode(data) : new Uint8Array(await data.arrayBuffer()); const nm = enc.encode(name), [tm, dt] = dos(when), c = crc32(u);
+      const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(10, tm, true); h.setUint16(12, dt, true); h.setUint32(14, c, true); h.setUint32(18, u.length, true); h.setUint32(22, u.length, true); h.setUint16(26, nm.length, true);
+      parts.push(h.buffer, nm, u); const ce = new DataView(new ArrayBuffer(46)); ce.setUint32(0, 0x02014b50, true); ce.setUint16(4, 20, true); ce.setUint16(6, 20, true); ce.setUint16(8, 0x0800, true); ce.setUint16(12, tm, true); ce.setUint16(14, dt, true); ce.setUint32(16, c, true); ce.setUint32(20, u.length, true); ce.setUint32(24, u.length, true); ce.setUint16(28, nm.length, true); ce.setUint32(42, off, true);
+      cen.push(ce.buffer, nm); off += 30 + nm.length + u.length; },
+    blob() { const size = cen.reduce((s, b) => s + (b.byteLength ?? b.length), 0), e = new DataView(new ArrayBuffer(22)); const n = cen.length / 2; e.setUint32(0, 0x06054b50, true); e.setUint16(8, n, true); e.setUint16(10, n, true); e.setUint32(12, size, true); e.setUint32(16, off, true); return new Blob([...parts, ...cen, e.buffer], { type: "application/zip" }); } }; }
+function unzip(buf) { const v = new DataView(buf), out = new Map(); let e = buf.byteLength - 22; while (e > 0 && v.getUint32(e, true) !== 0x06054b50) e--; if (e <= 0) throw new Error("not a zip");
+  let p = v.getUint32(e + 16, true); const n = v.getUint16(e + 10, true); for (let i = 0; i < n; i++) { const nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), size = v.getUint32(p + 20, true), lo = v.getUint32(p + 42, true), meth = v.getUint16(p + 10, true);
+    const name = new TextDecoder().decode(new Uint8Array(buf, p + 46, nl)); const ds = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true); if (meth === 0) out.set(name, new Uint8Array(buf, ds, size)); p += 46 + nl + xl + cl; } return out; }
+const safe = s => String(s || "").replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim().slice(0, 80) || "_";
+async function packet(pid, sink) {          // sink.add(path, blob|string, time)
+  const pr = node(pid), base = path(pid).map(n => safe(n.name)).join(" - ") + " Close-out"; let count = 0;
+  const ps = photosIn(pid).sort((a, b) => a.taken - b.taken), ml = mailsIn(pid).sort((a, b) => a.date - b.date), pls = S.plans.filter(p => !p.gone && under(p.node, pid));
+  const rel = id => path(id).slice(path(pid).length).map(n => safe(n.name)).join("/") || "_Project";
+  let idx = `<!doctype html><meta charset="utf-8"><title>${esc(base)}</title><style>body{font-family:Helvetica,Arial;max-width:1000px;margin:20px auto;color:#222}h1{color:#173f5c}img{width:180px;height:135px;object-fit:cover;border:1px solid #ccc}figure{display:inline-block;margin:4px;font-size:11px;width:180px;vertical-align:top}td,th{border:1px solid #ccc;padding:4px 6px;font-size:13px}table{border-collapse:collapse}</style>
+    <h1>${esc(pathText(pid))}: close-out packet</h1><p>${esc(S.kv.company.name)} · made ${dshow(Date.now())} · ${ps.length} photos · ${ml.length} emails · ${pls.length} plans</p><h2>Photos</h2>`;
+  let cur = "";
+  for (const p of ps) { const r = rel(p.node), fn = `${dkey(p.taken)} ${p.item} ${safe(p.type)}${p.desc ? " - " + safe(p.desc).slice(0, 40) : ""}`; const ext = (p.name.match(/\.\w+$/) || [".jpg"])[0];
+    const o = await DB.get("blobs", p.orig); if (o) { await sink.add(`${base}/Photos/${r}/${fn}${ext}`, o.b, p.taken); count++; }
+    if (p.flat) { const f = await DB.get("blobs", p.flat); if (f) await sink.add(`${base}/Photos/${r}/${fn} (marked up).jpg`, f.b, p.taken); }
+    if (r !== cur) { idx += `<h3>${esc(r.replace(/\//g, " › "))}</h3>`; cur = r; } idx += `<figure><img src="Photos/${encodeURI(r)}/${encodeURIComponent(fn + (p.flat ? " (marked up).jpg" : ext))}"><br>${esc(p.item)} · ${new Date(p.taken).toLocaleString()}<br>${esc(p.desc)}</figure>`; }
+  idx += `<h2>Emails</h2><table><tr><th>Date</th><th>Subject</th><th>From</th><th>Topic</th><th>Where</th><th>Attachments</th></tr>`;
+  for (const x of ml) { const dir = `${base}/Emails/${rel(x.node)}/${safe(x.topic)}`, fn = `${dkey(x.date)} ${safe(x.subject).slice(0, 60)}`; const raw = await DB.get("blobs", x.raw); if (raw) await sink.add(`${dir}/${fn}.${x.kind}`, raw.b, x.date);
+    for (const a of x.atts) { const b = await DB.get("blobs", a.blob); if (b) await sink.add(`${dir}/${fn} - attachments/${safe(a.name)}`, b.b, x.date); }
+    idx += `<tr><td>${new Date(x.date).toLocaleDateString()}</td><td>${esc(x.subject)}</td><td>${esc(x.from)}</td><td>${esc(x.topic)}</td><td>${esc(rel(x.node))}</td><td>${x.atts.map(a => esc(a.name)).join(", ")}</td></tr>`; }
+  idx += `</table><h2>Plans</h2>`; for (const pl of pls) { const b = await DB.get("blobs", pl.img); if (b) { await sink.add(`${base}/Plans/${safe(pl.name)}.jpg`, b.b); idx += `<figure><img src="Plans/${encodeURIComponent(safe(pl.name))}.jpg"><br>${esc(pl.name)}</figure>`; } }
+  await sink.add(`${base}/Open me - index.html`, idx); return { base, count }; }
+function drawCloseout(m) { const projs = S.nodes.filter(n => n.kind === "project"); const canFolder = "showDirectoryPicker" in window;
+  m.innerHTML = `<h2>Close-out packet</h2><p style="color:var(--dim);font-size:14px;line-height:1.5;margin-top:0">Every original photo and its marked-up copy, every filed email with its attachments, the plans and an index page, sorted into folders by area and unit.</p>
+    <div class="card list">${projs.map(p => `<div class="it"><span class="ic">📦</span><span style="flex:1"><div class="tt">${esc(pathText(p.id))}</div><div class="ss">${photosIn(p.id).length} photos · ${mailsIn(p.id).length} emails</div></span>
+      ${canFolder ? `<button class="btn" data-fold="${p.id}">Save to a folder</button>` : ""}<button class="btn l" data-zip="${p.id}">Zip</button></div>`).join("") || `<div class="empty">No projects yet.</div>`}</div>
+    <p style="color:var(--dim);font-size:13px;line-height:1.5">${canFolder ? "<b>Save to a folder</b> writes straight into the folder you pick: choose your <b>OneDrive</b> folder and it syncs to the office by itself." : "On this device the packet comes out as one zip: save it to <b>Files › OneDrive</b> or AirDrop it to the Mac."}</p>`;
+  $$("[data-zip]", m).forEach(b => b.onclick = async () => { b.disabled = true; b.textContent = "Packing…"; const z = zipper(); const { base, count } = await packet(b.dataset.zip, z);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(z.blob()); a.download = base + ".zip"; a.click(); b.disabled = false; b.textContent = "Zip"; toast(`${count} photos packed`); });
+  $$("[data-fold]", m).forEach(b => b.onclick = async () => { let dir; try { dir = await showDirectoryPicker({ mode: "readwrite", id: "sitebook-onedrive" }); } catch { return; } b.disabled = true; b.textContent = "Saving…";
+    const sink = { async add(p, data) { const segs = p.split("/"); let d = dir; for (const s of segs.slice(0, -1)) d = await d.getDirectoryHandle(s, { create: true }); const fh = await d.getFileHandle(segs.at(-1), { create: true }); const w = await fh.createWritable(); await w.write(typeof data === "string" ? new Blob([data], { type: "text/html" }) : data); await w.close(); } };
+    try { const { count } = await packet(b.dataset.fold, sink); toast(`Saved: ${count} photos into ${dir.name}`); } catch (e) { toast("Couldn't save: " + e.message); } b.disabled = false; b.textContent = "Save to a folder"; }); }
+
+/* ================= Settings, backup, search, menu ================= */
+function settingsSheet() { const co = S.kv.company;
+  sheet("⚙️ Your company", `<label class="f">Company name</label><input type="text" id="sn" value="${esc(co.name)}"><div class="row"><div style="flex:1"><label class="f">Short name</label><input type="text" id="ss" value="${esc(co.short)}"></div><div style="flex:2"><label class="f">Tagline</label><input type="text" id="st" value="${esc(co.tagline)}"></div></div>
+    <label class="f">Logo (goes on every report and notice)</label><div class="row"><span id="slg" style="flex:1;min-height:40px;display:flex;align-items:center"></span><label class="btn l">Choose the logo<input type="file" id="sl" accept="image/*" hidden></label></div>
+    <div class="row"><div style="flex:1"><label class="f">This is me</label><input type="text" id="sm" value="${esc(co.me)}" placeholder="Your name"></div><div style="flex:1"><label class="f">My email (on reports)</label><input type="email" id="se" value="${esc(co.email)}"></div></div>
+    <label class="f">The team (comma between)</label><input type="text" id="sp" value="${esc(co.people.join(", "))}">
+    <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn g" id="sok">Save</button></div>`, async (el, close) => { let logo = co.logo; const showL = async () => { $("#slg", el).innerHTML = logo ? `<img src="${await urlOf(logo)}" style="max-height:44px;max-width:220px">` : `<span style="color:var(--dim)">No logo yet</span>`; }; showL();
+    $("#sl", el).onchange = async e => { const f = e.target.files[0]; if (f) { logo = await putBlob(f); showL(); } };
+    $("#sok", el).onclick = async () => { const old = structuredClone(co); Object.assign(co, { name: $("#sn", el).value.trim() || co.name, short: $("#ss", el).value.trim(), tagline: $("#st", el).value.trim(), logo, me: $("#sm", el).value.trim(), email: $("#se", el).value.trim(), people: $("#sp", el).value.split(",").map(s => s.trim()).filter(Boolean) });
+      await kv("company", co); await refreshLogo(); close(); undoable("Saved", async () => { S.kv.company = old; await kv("company", old); await refreshLogo(); render(); }); render(); }; }); }
+// 27 Nov: phone <-> PC through the firm's own OneDrive. No server: SiteBook packs what's new into a small zip,
+// the phone sends it to OneDrive (share menu), and the desktop watches that OneDrive folder and merges anything new.
+const STORES = ["nodes", "photos", "plans", "mails", "prices"];
+const kvForPack = () => Object.fromEntries(Object.entries(S.kv).filter(([k]) => !k.startsWith("sync_")));
+async function packZip(onlyNew) {            // onlyNew: just what this device hasn't sent before
+  const sent = new Set(onlyNew ? S.kv.sync_sent || [] : []), z = zipper(), meta = { app: "SiteBook", v: 1, made: Date.now(), from: S.kv.sync_name || "", kv: kvForPack() };
+  let n = 0; for (const st of STORES) { meta[st] = S[st].filter(r => !sent.has(r.id)); n += st === "prices" ? 0 : meta[st].length; }
+  if (onlyNew && !n) return { blob: null, n: 0, ids: [] };      // nothing new: don't touch the pictures at all
+  await z.add("sitebook.json", JSON.stringify(meta)); const ids = STORES.flatMap(st => meta[st].map(r => r.id));
+  for (const id of await DB.tx("blobs", "readonly", x => x.getAllKeys())) if (!sent.has("b:" + id)) { const r = await DB.get("blobs", id); if (r) { await z.add("blobs/" + id, r.b); ids.push("b:" + id); } }
+  return { blob: z.blob(), n, ids };
+}
+const markSent = ids => kv("sync_sent", [...new Set([...(S.kv.sync_sent || []), ...ids])]);
+const stamp = () => { const d = new Date(), t = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${t(d.getMonth() + 1)}-${t(d.getDate())} ${t(d.getHours())}.${t(d.getMinutes())}.${t(d.getSeconds())}`; };
+async function backup() { toast("Packing everything…"); const { blob } = await packZip(false);
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `SiteBook backup ${dkey(Date.now())}.zip`; a.click(); toast("Backup made: keep it in OneDrive"); }
+async function sendToPC(all) {
+  if (!S.kv.sync_name) { const nm = prompt("A short name for this device, so the PC knows where things came from (e.g. my iPhone):", ""); if (nm === null) return; await kv("sync_name", nm.trim().slice(0, 40)); }
+  toast("Packing what's new…"); const { blob, n, ids } = await packZip(!all);
+  if (!n && !all) return toast("Nothing new to send: the PC already has everything from here");
+  const file = new File([blob], `SiteBook from ${safe(S.kv.sync_name || "phone")} ${stamp()}.zip`, { type: "application/zip" });
+  try {
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: "SiteBook" }); }
+    else { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); }
+    await markSent(ids); toast(`Sent ${n} new item${n === 1 ? "" : "s"}. Save it into the SiteBook folder in OneDrive and the PC picks it up`);
+  } catch (e) { if (e.name !== "AbortError") toast("Couldn't send: " + e.message); }
+}
+async function restore(f, quiet) { try { const files = unzip(await f.arrayBuffer()); const meta = JSON.parse(new TextDecoder().decode(files.get("sitebook.json"))); if (meta.app !== "SiteBook") throw new Error("not a SiteBook backup");
+    let n = 0, added = 0; for (const [k, u] of files) if (k.startsWith("blobs/")) { const id = k.slice(6); if (!(await DB.get("blobs", id))) { await DB.put("blobs", { id, b: new Blob([u.slice()]) }); n++; } }
+    const merge = async (st, list) => { for (const r of list) { if (!S[st].some(x => x.id === r.id)) { S[st].push(r); await DB.put(st, r); if (st !== "prices") added++; } } };
+    for (const st of STORES) await merge(st, meta[st] || []); for (const [k, v] of Object.entries(meta.kv || {})) if (!k.startsWith("sync_") && (!(k in S.kv) || k.startsWith("payapps_"))) await kv(k, v);
+    // what came in from elsewhere never needs sending back out
+    await markSent([...STORES.flatMap(st => (meta[st] || []).map(r => r.id)), ...[...files.keys()].filter(k => k.startsWith("blobs/")).map(k => "b:" + k.slice(6))]);
+    if (!quiet) toast(`Restored: ${(meta.photos || []).length} photos, ${(meta.mails || []).length} emails (nothing here was overwritten)`); await refreshLogo(); render(); return added; } catch (e) { toast("Couldn't restore: " + e.message); return 0; } }
+async function getFromPC(list) { let a = 0; for (const f of list) a += await restore(f, true); toast(a ? `Added ${a} new item${a === 1 ? "" : "s"} (nothing here was overwritten)` : "All up to date: nothing new in there"); }
+
+/* ---- the desktop side: watch the OneDrive folder ---- */
+const SYNC = { dir: null, timer: 0, busy: false, err: 0 };
+const handleGet = () => DB.get("kv", "sync_dir").then(r => r?.v || null);
+async function syncPick() { let dir; try { dir = await showDirectoryPicker({ mode: "readwrite", id: "sitebook-sync" }); } catch { return; }
+  await DB.put("kv", { id: "sync_dir", v: dir }); if (!S.kv.sync_name) await kv("sync_name", "PC"); await syncStart(dir, true); }
+async function syncStart(dir, fresh) {
+  if ((await dir.queryPermission({ mode: "readwrite" })) !== "granted" && (await dir.requestPermission({ mode: "readwrite" })) !== "granted") return syncBanner(dir);
+  SYNC.dir = dir; $("#syncbar")?.remove(); clearInterval(SYNC.timer); SYNC.timer = setInterval(syncTick, 5000); await syncTick();
+  if (fresh) toast(`Watching "${dir.name}": new things from the phones show up here on their own`); drawSyncDot();
+}
+async function syncTick() {
+  if (!SYNC.dir || SYNC.busy || document.hidden) return; SYNC.busy = true;
+  try {
+    const seen = new Set(S.kv.sync_seen || []); let a = 0;
+    for await (const [name, h] of SYNC.dir.entries()) {
+      if (h.kind !== "file" || !/^SiteBook .*\.zip$/i.test(name)) continue; const f = await h.getFile(), key = `${name}|${f.size}|${f.lastModified}`;
+      if (seen.has(key)) continue; if (Date.now() - f.lastModified < 3000) continue;       // still arriving from OneDrive
+      a += await restore(f, true); seen.add(key);
+    }
+    // what this PC added goes into the folder too, so the phones can fetch it (📥 Get from my PC)
+    const { blob, n, ids } = await packZip(true);
+    if (n) { const nm = `SiteBook from ${safe(S.kv.sync_name || "PC")} ${stamp()}.zip`, fh = await SYNC.dir.getFileHandle(nm, { create: true }), w = await fh.createWritable(); await w.write(blob); await w.close();
+      const f = await fh.getFile(); seen.add(`${nm}|${f.size}|${f.lastModified}`); await markSent(ids); }
+    await kv("sync_seen", [...seen].slice(-2000)); if (a) toast(`🔁 ${a} new item${a === 1 ? "" : "s"} came in from the phones`); SYNC.err = 0;
+  } catch (e) { if (++SYNC.err === 3) toast("OneDrive folder isn't reachable right now; SiteBook keeps trying"); }
+  finally { SYNC.busy = false; drawSyncDot(); }
+}
+function drawSyncDot() { const b = $("#bmenu"); if (b) b.title = SYNC.dir ? `Menu · syncing with "${SYNC.dir.name}"` : "Menu"; }
+function syncBanner(dir) { if ($("#syncbar")) return; const d = document.createElement("div"); d.id = "syncbar";
+  d.style.cssText = "position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:250;background:var(--card,#fff);border:1px solid var(--line,#ccc);border-radius:14px;padding:10px 14px;box-shadow:0 6px 24px #0003;display:flex;gap:10px;align-items:center";
+  d.innerHTML = `<span>🔁 Keep syncing with <b>${esc(dir.name)}</b>?</span><button class="btn g">Turn on</button><button class="btn">Not now</button>`;
+  const [on, off] = d.querySelectorAll("button"); on.onclick = () => syncStart(dir, true); off.onclick = () => d.remove(); document.body.append(d); }
+function syncSheet() { const can = "showDirectoryPicker" in window;
+  sheet("🔁 Phone ⇄ PC through OneDrive", `<ol class="help">
+    <li><b>On the PC</b> (Edge or Chrome): ${can ? "" : "<i>this browser can't watch folders; open SiteBook in Edge.</i> "}pick the <b>SiteBook</b> folder inside your OneDrive (make one if it isn't there). SiteBook watches it while it's open and adds anything new on its own. Closed is fine: it catches up next time.</li>
+    <li><b>On the phone</b>: <b>📤 Send to my PC</b>, then choose <b>Save to Files › OneDrive › SiteBook</b>. Only what's new is sent.</li>
+    <li><b>Back the other way</b>: what the PC adds lands in the same folder. On the phone, <b>📥 Get from my PC</b> and pick those zips.</li></ol>
+    <p class="help">Nothing goes anywhere but your own OneDrive, and nothing is ever overwritten: things are only added.</p>
+    <div class="card list">
+    ${can ? `<button class="it" id="spk"><span class="ic">📁</span><span><div class="tt">${SYNC.dir ? `Watching "${esc(SYNC.dir.name)}": pick another folder` : "Watch the OneDrive folder (this PC)"}</div><div class="ss">Checks every few seconds while SiteBook is open</div></span></button>` : ""}
+    ${SYNC.dir ? `<button class="it" id="sof"><span class="ic">⏸</span><span><div class="tt">Stop watching</div></span></button>` : ""}
+    <button class="it" id="ssn"><span class="ic">📤</span><span><div class="tt">Send to my PC</div><div class="ss">What's new on this device, as one small zip</div></span></button>
+    <label class="it" style="cursor:pointer"><span class="ic">📥</span><span><div class="tt">Get from my PC</div><div class="ss">Pick one or more SiteBook zips from OneDrive</div></span><input type="file" id="sgf" accept=".zip" multiple hidden></label>
+    <button class="it" id="sal"><span class="ic">♻️</span><span><div class="tt">Send everything again</div><div class="ss">If the PC is new or was reset</div></span></button></div>`, (el, close) => {
+    $("#spk", el) && ($("#spk", el).onclick = () => { close(); syncPick(); });
+    $("#sof", el) && ($("#sof", el).onclick = async () => { close(); clearInterval(SYNC.timer); SYNC.dir = null; await DB.del("kv", "sync_dir"); drawSyncDot(); toast("Stopped watching (the folder and its files are untouched)"); });
+    $("#ssn", el).onclick = () => { close(); sendToPC(false); }; $("#sal", el).onclick = () => { close(); sendToPC(true); };
+    $("#sgf", el).onchange = e => { close(); e.target.files.length && getFromPC([...e.target.files]); }; }); }
+function searchSheet() { sheet("🔎 Search everything", `<input type="text" id="q" placeholder="A unit, words, a tag, an item ID, an email subject…"><div id="res" style="margin-top:10px"></div>`, (el, close) => { const i = $("#q", el); setTimeout(() => i.focus(), 60);
+  i.oninput = () => { const q = i.value.trim().toLowerCase(); if (q.length < 2) return $("#res", el).innerHTML = "";
+    const fs = S.nodes.filter(n => n.name.toLowerCase().includes(q)).slice(0, 8), ps = S.photos.filter(p => !p.gone && `${p.item} ${p.desc} ${p.tags.join(" ")} ${p.type} ${pathText(p.node)}`.toLowerCase().includes(q)).slice(0, 60), ms = S.mails.filter(x => !x.gone && `${x.subject} ${x.from} ${x.to} ${x.text.slice(0, 4000)} ${x.atts.map(a => a.name).join(" ")}`.toLowerCase().includes(q)).slice(0, 20);
+    $("#res", el).innerHTML = (fs.length ? `<div class="card list">${fs.map(n => `<button class="it" data-f="${n.id}"><span class="ic">📁</span><span><div class="tt">${esc(n.name)}</div><div class="ss">${esc(pathText(n.id))}</div></span></button>`).join("")}</div>` : "")
+      + (ps.length ? `<div class="day">${ps.length} photos</div><div class="photos">${ps.map(p => `<button class="ph" data-ph="${p.id}"><span class="b">${esc(p.item)}</span></button>`).join("")}</div>` : "") + (ms.length ? `<div class="day">${ms.length} emails</div><div class="card list">${ms.map(mailRow).join("")}</div>` : "") || `<div class="empty">Nothing found.</div>`;
+    $$("[data-f]", el).forEach(b => b.onclick = () => { close(); S.tab = "files"; go(b.dataset.f); }); const ids = ps.map(p => p.id);
+    $$("[data-ph]", el).forEach(async b => { const p = S.photos.find(x => x.id === b.dataset.ph); b.style.backgroundImage = `url(${await urlOf(p.flatThumb || p.thumb)})`; b.onclick = () => { close(); openViewer(ids, ids.indexOf(p.id)); }; }); wireMails(el); }; }); }
+// 27 Nov: the team schedule (Secretary's Shifts) lives next to SiteBook as shifts.html and opens over it.
+function teamSchedule() {
+  const o = document.createElement("div"); o.style.cssText = "position:fixed;inset:0;z-index:300;background:var(--paper);display:flex;flex-direction:column";
+  o.innerHTML = `<div class="top" style="position:static"><button class="ib" id="tsx" title="Back to SiteBook">←</button><h1>Team schedule<small>${esc(S.kv.company?.name || "")}</small></h1><a class="ib" href="shifts.html" target="_blank" rel="noopener" title="Open in its own tab">↗</a></div>
+    <iframe src="shifts.html" title="Team schedule" style="flex:1;border:0;width:100%;background:var(--paper)"></iframe>`;
+  document.body.append(o); o.querySelector("#tsx").onclick = () => o.remove();
+}
+function menu() { sheet("☰ SiteBook", `<div class="card list">
+  <button class="it" data-a="gd"><span class="ic">🧭</span><span><div class="tt">Setup guide</div><div class="ss">The step-by-step start, any time</div></span></button>
+  <button class="it" data-a="sched"><span class="ic">🗓</span><span><div class="tt">Team schedule</div><div class="ss">Who works when: fair shifts, time off, call-outs, and a phone app for the team</div></span></button>
+  <button class="it" data-a="set"><span class="ic">⚙️</span><span><div class="tt">Your company, logo and team</div></span></button>
+  <button class="it" data-a="sync"><span class="ic">🔁</span><span><div class="tt">Phone ⇄ PC (OneDrive)</div><div class="ss">Send to my PC · Get from my PC · the PC watches your OneDrive folder</div></span></button>
+  <button class="it" data-a="bak"><span class="ic">💾</span><span><div class="tt">Backup everything</div><div class="ss">One zip with every photo and email; keep it in OneDrive, or open it on another device</div></span></button>
+  <label class="it" style="cursor:pointer"><span class="ic">📥</span><span><div class="tt">Restore or merge a backup</div><div class="ss">Adds what's missing; never overwrites</div></span><input type="file" id="rf" accept=".zip" hidden></label>
+  <button class="it" data-a="ins"><span class="ic">📲</span><span><div class="tt">Put SiteBook on the iPhone home screen</div></span></button>
+  <button class="it" data-a="abt"><span class="ic">🤍</span><span><div class="tt">About SiteBook</div></span></button></div>
+  <p style="color:var(--dim);font-size:12.5px;text-align:center">${S.photos.filter(p => !p.gone).length} photos · ${S.mails.filter(m => !m.gone).length} emails · <span id="quota"></span></p>`, (el, close) => {
+  navigator.storage?.estimate?.().then(e => $("#quota", el).textContent = `${(e.usage / 1e9).toFixed(2)} GB used of ${(e.quota / 1e9).toFixed(0)} GB on this device`);
+  $("#rf", el).onchange = e => { close(); e.target.files[0] && restore(e.target.files[0]); };
+  $$("[data-a]", el).forEach(b => b.onclick = () => { close(); ({ gd: setupGuide, sched: teamSchedule, sync: syncSheet, set: settingsSheet, bak: backup,
+    ins: () => sheet("📲 On the home screen", `<ol class="help"><li>Open SiteBook in <b>Safari</b> on the iPhone.</li><li>Tap <b>Share</b> (the square with the arrow), then <b>Add to Home Screen</b>.</li><li>It opens full screen like any app, and works with no signal.</li></ol><p class="help">Ask the phone to keep the photos safe: SiteBook asks once for <b>persistent storage</b> so the iPhone never clears it on its own. Still make a Backup now and then.</p>`),
+    abt: () => sheet("🤍 SiteBook", `<p class="help">Made for <b>${esc(S.kv.company.name)}</b>, from your own answers: photos filed the way you work, emails kept with their attachments, reports in your layout, and the pay-app math done for you.</p><p class="help">It's one file. It runs on your iPhone, iPad, Mac or PC, needs no account, and keeps everything on your device until you save or send it. Built with care, ${new Date().getFullYear()}.</p>`) })[b.dataset.a](); }); }); }
+$("#bsearch").onclick = searchSheet; $("#bhelp").onclick = help; $("#bmenu").onclick = menu;
+document.addEventListener("dragover", e => { if ([...(e.dataTransfer?.items || [])].some(i => i.kind === "file")) e.preventDefault(); });
+
+/* ================= start ================= */
+(async () => { try { await loadAll(); } catch (e) { $("#main").innerHTML = `<div class="empty">This browser won't let SiteBook keep files (${esc(e.message)}). In Safari, turn off Private Browsing.</div>`; return; }
+  navigator.storage?.persist?.(); await refreshLogo(); try { history.replaceState({ cur: null, tab: "files" }, ""); } catch { } render();
+  if (!S.kv.setupDone) setTimeout(setupGuide, 350);
+  if ("showDirectoryPicker" in window) handleGet().then(d => d && syncStart(d, false)).catch(() => { });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) syncTick(); });
+})();
+
+/* ================= the setup guide: walks a new person through getting SiteBook ready for their company ================= */
+function setupGuide() { const co = S.kv.company; let step = 0, logo = co.logo; const N = 7;
+  const v = document.createElement("div"); v.className = "sheet"; v.innerHTML = `<div class="in" style="max-width:560px"></div>`; document.body.appendChild(v); const el = v.firstChild;
+  const dots = () => `<div style="display:flex;gap:6px;justify-content:center;margin:2px 0 14px">${Array.from({ length: N }, (_, i) => `<span style="width:${i === step ? 22 : 8}px;height:8px;border-radius:8px;background:${i <= step ? "var(--gold)" : "#d8d2c8"};transition:.2s"></span>`).join("")}</div>`;
+  const nav = (next = "Next", skip = true) => `<div class="row" style="margin-top:18px">${step ? `<button class="btn l" id="gb">‹ Back</button>` : ""}<span style="flex:1"></span>${skip ? `<button class="btn l" id="gs" style="box-shadow:none;color:var(--dim)">Skip</button>` : ""}<button class="btn g" id="gn">${next}</button></div>`;
+  const big = (icon, title, sub) => `<div style="text-align:center"><div style="font-size:44px;line-height:1.1">${icon}</div><h3 style="justify-content:center;font-size:21px;margin:8px 0 4px">${title}</h3><div style="color:var(--dim);font-size:14.5px;line-height:1.5">${sub}</div></div>`;
+  const finish = async () => { await kv("setupDone", Date.now()); v.remove(); render(); toast("You're all set. Tap ? on any screen for help."); };
+  const draw = () => { const S2 = [
+    () => big("📸", `Welcome to SiteBook`, `Your site photos, emails and reports in one place, filed the way you already work:<br><b>building › project › area › unit › date</b>.<br><br>Let's get it ready for your company. It takes about two minutes, and you can change everything later.`) + nav("Let's start", false),
+    () => big("👋", "Who's using this device?", "Every photo you take is signed with your name.") + `<div class="chips" style="justify-content:center;margin-top:14px">${co.people.map(p => `<button class="chip ${co.me === p ? "on" : ""}" data-me="${esc(p)}">${esc(p)}</button>`).join("")}</div><label class="f">Or type your name</label><input type="text" id="gme" value="${esc(co.me)}"><label class="f">Your email (it goes on your reports)</label><input type="email" id="gem" value="${esc(co.email)}" placeholder="you@yourcompany.com">` + nav(),
+    () => big("🏢", "Your company", "This goes at the top of every report and notice.") + `<label class="f">Company name</label><input type="text" id="gcn" value="${esc(co.name)}"><div class="row"><div style="flex:1"><label class="f">Short name</label><input type="text" id="gcs" value="${esc(co.short)}"></div><div style="flex:2"><label class="f">Tagline</label><input type="text" id="gct" value="${esc(co.tagline)}"></div></div>
+      <label class="f">Your logo</label><div class="row"><span id="glg" style="flex:1;min-height:46px;display:flex;align-items:center;color:var(--dim)">No logo yet</span><label class="btn l">Choose the logo file<input type="file" id="gl" accept="image/*" hidden></label></div><div style="font-size:12.5px;color:var(--dim);margin-top:4px">Tip: the wide (horizontal) logo looks best on reports.</div>` + nav(),
+    () => big("👥", "Your team", "The people who take photos and write reports. Separate the names with commas.") + `<label class="f">The team</label><input type="text" id="gtm" value="${esc(co.people.join(", "))}">` + nav(),
+    () => big("🏗️", "Your first building", "Make the folders for a job you're on now. Area and unit are optional: you can add them as you go.") + `<label class="f">Building</label><input type="text" id="g0" placeholder="e.g. Ocean Tower"><label class="f">Project</label><input type="text" id="g1" placeholder="e.g. Spall & Paint"><div class="row"><div style="flex:1"><label class="f">Area</label><input type="text" id="g2" placeholder="e.g. Stack G"></div><div style="flex:1"><label class="f">Unit</label><input type="text" id="g3" placeholder="e.g. 302"></div></div>` + nav("Make the folders"),
+    () => big("📷", "Take your first photo", S.sticky?.node ? `It goes straight into <b>${esc(pathText(S.sticky.node))}</b>, full size, with item number A001.` : "Make a building first (Back), or skip this for now.") + (S.sticky?.node ? `<div class="row" style="margin-top:16px;justify-content:center"><button class="btn g" id="gcam" style="padding:14px 22px">📷 Open the camera</button><button class="btn l" id="glib">🖼️ From the library</button></div><div style="text-align:center;font-size:13px;color:var(--dim);margin-top:10px">Then tap it to see it full size, ✏️ mark it up, or 📍 pin it on a plan.</div>` : "") + nav(),
+    () => big("✅", "You're set!", "A few things worth knowing:") + `<div class="card list" style="margin-top:14px;text-align:left">
+      <div class="it"><span class="ic">✉️</span><span><div class="tt">Emails</div><div class="ss">Drag messages out of Outlook onto the ✉️ Emails tab. Every attachment is kept, and SiteBook suggests the unit and topic.</div></span></div>
+      <div class="it"><span class="ic">📄</span><span><div class="tt">Reports</div><div class="ss">Site Visit Reports, non-code notices and board updates in your own layout, ready to print or save as PDF.</div></span></div>
+      <div class="it"><span class="ic">📲</span><span><div class="tt">On the iPhone</div><div class="ss">Open SiteBook's web address in Safari, tap Share › Add to Home Screen. It works with no signal.</div></span></div>
+      <div class="it"><span class="ic">💾</span><span><div class="tt">Keep it safe</div><div class="ss">Everything stays on this device. Use ☰ › Backup now and then, and 📦 Close-out saves a project straight into OneDrive.</div></span></div>
+      <div class="it"><span class="ic">?</span><span><div class="tt">Help everywhere</div><div class="ss">Every screen has a ? button. This guide is in ☰ › Setup guide.</div></span></div></div>` + nav("Start using SiteBook", false)][step];
+    el.innerHTML = dots() + S2();
+    const g = id => $("#" + id, el);
+    g("gb") && (g("gb").onclick = () => { step--; draw(); }); g("gs") && (g("gs").onclick = () => { step++; draw(); });
+    $$("[data-me]", el).forEach(b => b.onclick = () => { $$("[data-me]", el).forEach(x => x.classList.toggle("on", x === b)); g("gme").value = b.dataset.me; });
+    if (g("gl")) { const showL = async () => { if (logo) g("glg").innerHTML = `<img src="${await urlOf(logo)}" style="max-height:46px;max-width:240px">`; }; showL(); g("gl").onchange = async e => { const f = e.target.files[0]; if (f) { logo = await putBlob(f); showL(); } }; }
+    if (g("gcam")) { g("gcam").onclick = () => $("#cam").click(); g("glib").onclick = () => $("#pick").click(); }
+    g("gn").onclick = async () => {
+      if (step === 1) { co.me = g("gme").value.trim(); co.email = g("gem").value.trim(); if (co.me && !co.people.includes(co.me)) co.people.push(co.me); await kv("company", co); }
+      if (step === 2) { Object.assign(co, { name: g("gcn").value.trim() || co.name, short: g("gcs").value.trim(), tagline: g("gct").value.trim(), logo }); await kv("company", co); await refreshLogo(); }
+      if (step === 3) { co.people = g("gtm").value.split(",").map(s => s.trim()).filter(Boolean); await kv("company", co); }
+      if (step === 4) { const nm = [0, 1, 2, 3].map(i => g("g" + i).value.trim()); if (nm[0] && nm[1]) { const id = await ensurePath(nm); S.sticky = { node: id, type: "Progress Update", tags: [], desc: "" }; S.cur = id; render(); } else if (nm[0] || nm[1]) return toast("A building and a project, please (or Skip)"); }
+      if (step === N - 1) return finish(); step++; draw(); }; };
+  draw(); }
+</script>
+</body>
+</html>

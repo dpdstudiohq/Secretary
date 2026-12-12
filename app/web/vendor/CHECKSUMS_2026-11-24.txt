@@ -1,0 +1,26 @@
+# added 2026-11-24 for Secretary (PDF tab): pdfjs-dist 6.5.438 (Apache-2.0), @cantoo/pdf-lib 2.11.1 (MIT), from cdn.jsdelivr.net/npm
+0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594 *pdfjs-6.5.438/LICENSE
+3a88402882cfa3e7e72c2c9b5149f52f0f88baf1c5b62aa11a41abdbc2072440 *pdfjs-6.5.438/pdf.min.mjs
+1e64c8240e54735ec5913b37acd5134747799cb8c6bb3777c70adbc01232d2aa *pdfjs-6.5.438/pdf.worker.min.mjs
+f2c9fc00fdb66eb99ac156ba52d734af66d8d309f65753ae809ad34ee2883bcb *pdf-lib-2.11.1/LICENSE.md
+2294a0bb8742d8948ae2d49a60cb6a3600c0b5deae6de198e57fb368d1b79ba9 *pdf-lib-2.11.1/pdf-lib.min.js
+# added 2026-11-24 for Secretary (Docs tab): mammoth 1.13.0 (BSD-2-Clause), from cdn.jsdelivr.net/npm
+6663bbd049205d38a496ccacb412a151980b444627d38de218b3b809aef330f1 *mammoth-1.13.0/LICENSE
+92914a3708cfdf1e62cb553d1856a7fedab21da83d8ee82845de2f897b368cab *mammoth-1.13.0/mammoth.browser.min.js
+# added 2026-11-24 for Secretary (Slides tab): pptxgenjs 4.0.1 (MIT, bundle includes JSZip MIT), from cdn.jsdelivr.net/npm
+7a2bfe96150786ed1908b8e63f98ebab88875c1e79e28faff6649e0f11f77e52 *pptxgenjs-4.0.1/LICENSE
+4fb9eac5cfefb213e2d8743c2b7151025f31bfb3f834c73c12062916daa0f3f8 *pptxgenjs-4.0.1/pptxgen.bundle.js
+# added 2026-11-24 for Secretary (Sheets tab): SheetJS CE 0.20.3 (Apache-2.0), from cdn.sheetjs.com (the npm copy is outdated)
+4d2a38ac35cda06a555c84074a819d413339cd3691b822cae50f8f322fe01f64 *sheetjs-0.20.3/LICENSE
+cc015130aa8521e7f088f88898eba949ccdcbfb38df0bd129b44b7273c3a6f41 *sheetjs-0.20.3/xlsx.full.min.js
+# added 2026-11-24 for Secretary (Money: photo/scan reading): tesseract.js 7.0.0 + tesseract.js-core 6.1.2 (Apache-2.0), @tesseract.js-data/eng 1.0.0 best_int (MIT), from cdn.jsdelivr.net/npm
+000c27d9cd0def655f77b36c72a389c0ab13793aa31cb4d7aab56d09c0afbc7e *tesseract-7.0.0/tesseract.min.js
+576b7df7e3393e137e51849357c9adb53fe7ac1bb69bfa06cf3d61520f182c6d *tesseract-7.0.0/worker.min.js
+c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08 *tesseract-7.0.0/core/LICENSE
+775a35df6f2ae100e02609443e6bd5cafcd07983dd6175454ca4a432a7730687 *tesseract-7.0.0/core/tesseract-core-lstm.wasm.js
+9d7c43fb206dc9f48475228b46bf35f888fa9e6259da2e67d5a75c77049f2dc7 *tesseract-7.0.0/core/tesseract-core-simd-lstm.wasm.js
+45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91 *tesseract-7.0.0/lang/eng.traineddata.gz
+# 2026-11-24: tesseract core files replaced with tesseract.js-core 7.0.0 (Apache-2.0), the version tesseract.js 7 needs
+eef5f8b2f8e20e150680b20adaec4a60babafee3adbe8a94583c81fee46e8680 *tesseract-7.0.0/core/tesseract-core-lstm.wasm.js
+861a536cf9ef8e63cb644d57bab39c388f37f7d6b6f60024b741c5f6b39a59b3 *tesseract-7.0.0/core/tesseract-core-relaxedsimd-lstm.wasm.js
+c58b46a4c796c0b8afccf77591d5b875b6896b45d402bbce8caa6f5362447b38 *tesseract-7.0.0/core/tesseract-core-simd-lstm.wasm.js

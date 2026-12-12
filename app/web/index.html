@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en" data-own-undo>
+<head>
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; object-src 'none'; base-uri 'self'">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Secretary</title>
+<script>window.SEC_STANDALONE = true; setInterval(() => fetch('/ping').catch(() => {}), 30000); fetch('/ping').catch(() => {});</script>
+<!-- Secretary (working name), the DPD office suite. Started 24 Nov 2026.
+     One program, many tabs, like our sheets. The user: "people hate adobe acrobat… make it fun, easy and creative, not a copy".
+     It must also work as a stand-alone download with no studio, just an AI: so this page uses only files next to it
+     (vendor/, dpd_theme, dpd_tiles) and never needs the studio's server. Tabs that are not built yet say what they will do.
+     Shared parts: the tab bar, the command bar (top commands as tiles + Ctrl+K for every command), the history strip
+     (every step, click any to jump back; 📌 to name a point), Undo/Redo (Ctrl+Z / Ctrl+Y), Day/Night + style (dpd_theme). -->
+<style>
+:root{--bg:#0f1218;--panel:#161b24;--card:#1d2430;--line:#2c3646;--ink:#e6ecf4;--dim:#93a0b4;--acc:#39d0d8;--accInk:#04282b;--red:#e5383b}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:var(--t-bg,var(--bg));color:var(--t-ink,var(--ink));font:14px "Segoe UI Variable","Segoe UI",system-ui;display:flex;flex-direction:column;overflow:hidden;padding-bottom:44px}   /* room for the Day/Night switch */
+button,input,textarea,select{font:inherit;color:inherit}
+.dim{color:var(--t-dim,var(--dim))}.sp{flex:1}
+/* top: name + tabs */
+#top{display:flex;align-items:center;gap:6px;padding:6px 12px;background:var(--t-card,var(--panel));border-bottom:1px solid var(--t-line,var(--line))}
+#brand{font:800 15px "Segoe UI";letter-spacing:.14em;margin-right:10px;white-space:nowrap}
+#brand i{font-style:normal;color:var(--t-acc,var(--acc))}
+#tabs{display:flex;gap:4px;flex-wrap:wrap}
+#tabs button{height:32px;padding:0 12px;border-radius:9px;border:1px solid transparent;background:none;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
+#tabs button:hover{border-color:var(--t-line,var(--line))}
+#tabs button.on{background:var(--t-acc,var(--acc));color:var(--t-accInk,var(--accInk));font-weight:700}
+#tabs button.soon{opacity:.55}
+/* command bar */
+#cmdrow{display:flex;align-items:center;gap:6px;padding:6px 12px;border-bottom:1px solid var(--t-line,var(--line));background:var(--t-panel,var(--panel));flex-wrap:wrap;min-height:46px}
+#cmdbar{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.cb{height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--t-line,var(--line));background:var(--t-card,var(--card));cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.cb:hover{border-color:var(--t-acc,var(--acc))}.cb.on{background:var(--t-acc,var(--acc));color:var(--t-accInk,var(--accInk));font-weight:700}
+.cb:disabled{opacity:.4;cursor:default}
+.sep{width:1px;height:24px;background:var(--t-line,var(--line));margin:0 4px}
+#kbtn{opacity:.85}
+/* work area */
+#main{flex:1;min-height:0;position:relative}
+.tabpane{position:absolute;inset:0;display:none}.tabpane.on{display:flex}
+.soonpane{align-items:center;justify-content:center;padding:30px}
+.soonpane .card{max-width:640px;background:var(--t-card,var(--card));border:1px solid var(--t-line,var(--line));border-radius:16px;padding:22px 26px}
+.soonpane h2{margin:0 0 6px;font-size:22px}.soonpane ul{margin:10px 0 0;padding-left:20px;line-height:1.7}
+iframe.full{border:0;width:100%;height:100%;background:var(--t-bg,var(--bg))}
+/* history strip */
+#hist{display:flex;align-items:center;gap:6px;padding:5px 12px;border-top:1px solid var(--t-line,var(--line));background:var(--t-card,var(--panel));overflow-x:auto;min-height:40px;white-space:nowrap}
+#hist .lab{font:700 11px "Segoe UI";letter-spacing:.12em;color:var(--t-dim,var(--dim));margin-right:4px}
+#hist .st{height:26px;padding:0 9px;border-radius:999px;border:1px solid var(--t-line,var(--line));background:none;cursor:pointer;font-size:12px;max-width:210px;overflow:hidden;text-overflow:ellipsis}
+#hist .st.now{background:var(--t-acc,var(--acc));color:var(--t-accInk,var(--accInk));font-weight:700;border-color:transparent}
+#hist .st.after{opacity:.45}#hist .st.pin{border-color:#e8b64c}
+/* Ctrl+K */
+#kpal{position:fixed;inset:0;background:#0008;display:none;align-items:flex-start;justify-content:center;padding-top:12vh;z-index:50}
+#kpal.on{display:flex}
+#kbox{width:min(560px,92vw);background:var(--t-card,var(--card));border:1px solid var(--t-line,var(--line));border-radius:14px;box-shadow:0 20px 60px #000a;overflow:hidden}
+#kin{width:100%;border:0;border-bottom:1px solid var(--t-line,var(--line));background:none;padding:14px 16px;font-size:16px;outline:none}
+#klist{max-height:50vh;overflow:auto}
+#klist div{padding:9px 16px;cursor:pointer;display:flex;gap:10px;align-items:center}#klist div.on{background:var(--t-acc,var(--acc));color:var(--t-accInk,var(--accInk))}
+#klist kbd{margin-left:auto;font:12px Consolas,monospace;opacity:.7}
+/* toast + dialogs */
+#toast{position:fixed;left:50%;bottom:58px;transform:translateX(-50%);background:var(--t-card,var(--card));border:1px solid var(--t-acc,var(--acc));padding:9px 16px;border-radius:10px;box-shadow:0 8px 30px #0008;display:none;z-index:60;max-width:80vw}
+.dlg{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;z-index:40}.dlg.on{display:flex}
+.dlg .box{background:var(--t-card,var(--card));border:1px solid var(--t-line,var(--line));border-radius:16px;padding:18px 22px;min-width:340px;max-width:92vw;max-height:88vh;overflow:auto;box-shadow:0 20px 60px #000a}
+.dlg h3{margin:0 0 10px}.dlg .row{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.dlg .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.btn{height:34px;padding:0 14px;border-radius:9px;border:1px solid var(--t-line,var(--line));background:var(--t-panel,var(--panel));cursor:pointer}
+.btn.go{background:var(--t-acc,var(--acc));color:var(--t-accInk,var(--accInk));font-weight:700;border-color:transparent}
+input[type=text],input[type=number],select,textarea{background:var(--t-field,var(--panel));border:1px solid var(--t-line,var(--line));border-radius:8px;padding:6px 9px}
+</style>
+</head>
+<body>
+<div id="top">
+  <div id="brand">SECRE<i>TARY</i></div>
+  <div id="tabs"></div>
+  <span class="sp"></span>
+  <span id="tilectl"></span>
+</div>
+<div id="cmdrow">
+  <button class="cb" id="b-undo" title="Undo (Ctrl+Z)">↶</button>
+  <button class="cb" id="b-redo" title="Redo (Ctrl+Y)">↷</button>
+  <span class="sep"></span>
+  <div id="cmdbar"></div>
+  <span class="sp"></span>
+  <span id="tabtools" style="display:flex;gap:6px;align-items:center"></span>
+  <button class="cb" id="kbtn" title="Find any command (Ctrl+K)">⌕ Ctrl+K</button>
+</div>
+<div id="main"></div>
+<div id="hist"><span class="lab">HISTORY</span><span id="hsteps" style="display:flex;gap:6px"></span><span class="sp"></span><button class="st" id="hpin" title="Name this point so you can come back to it">📌 Mark this point</button></div>
+<div id="kpal"><div id="kbox"><input id="kin" placeholder="Type what you want to do… (rotate, sign, shrink, merge)"><div id="klist"></div></div></div>
+<div id="toast"></div>
+
+<script src="dpd_theme.jslib?v=23"></script>
+<script>
+// ---------------------------------------------------------------- the shell, shared by every tab
+(() => {
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const TABS = [
+  {id: "brief", name: "Brief", icon: "☀", ready: true, when: "Thursday", what: ["A morning brief of what got done, like our Daily", "Working Projects board: every project, its status and what's next", "Questions with answer boxes, notes and photos"]},
+  {id: "pdf", name: "PDF", icon: "📄", ready: true},
+  {id: "docs", name: "Docs", icon: "📝", ready: true, when: "Wednesday", what: ["Write with real pages, Google Fonts and styles you can see (X-ray shows why text looks the way it does)", "Pictures that stay where you put them, tables, lists", "Open and save Word files, export PDF"]},
+  {id: "slides", name: "Slides", icon: "🎞", ready: true, when: "Wednesday", what: ["Built on Webstrator and Tile Studio", "Style dial restyles the whole deck at once", "Save as PowerPoint or PDF"]},
+  {id: "sheets", name: "Sheets", icon: "▦", ready: true, when: "Thursday", what: ["Formulas in plain words, errors that say what went wrong", "Numbers stay exactly as you typed them (no surprise dates)", "Charts, open and save Excel files"]},
+  {id: "base", name: "Base", icon: "🗃", ready: true, when: "after the reset", what: ["Make a database by drawing boxes and lines", "Forms and views without code", "Lives in one file on your disk"]},
+  {id: "shifts", name: "Shifts", icon: "🗓", ready: true, frame: "shifts.html"},
+  {id: "payroll", name: "Payroll", icon: "💵", ready: true, when: "after the reset", what: ["Hours, pay and taxes, with the rules kept up to date", "Print checks (MICR toner)", "\"Ask Claude Code for the latest rules\" button"]},
+  {id: "tax", name: "Tax", icon: "🧾", ready: true, when: "after the reset (ready for May)", what: ["The AI fills in the forms from your other tabs", "You check and click to file", "Nothing leaves your computer unless you send it"]},
+  {id: "money", name: "Money", icon: "📈", ready: true, when: "after the reset", what: ["See accounts, investments and spending in one place (view only)", "Import bank files; feeds the Tax tab", "Never moves money"]},
+  {id: "apps", name: "Make an App", icon: "🧩", ready: true, when: "ready", what: ["Tell it what your business does (or answer the interview), and Claude Code builds an app made just for you", "Snap a photo, say a sentence: it lands in today's report, one tap sends it to the board", "Works on phone, tablet and laptop, plus a program you can install", "Once it's built, any AI can run it with you"]},
+  {id: "sitebook", name: "SiteBook", icon: "📸", ready: true, frame: "sitebook.html"},
+  {id: "sell", name: "Sell & Find", icon: "🏷", ready: true, frame: "sell_it.html"}
+];
+const SEC = window.SEC = {tabs: TABS, cur: null, cmds: [], tools: {}};
+const panes = {};
+
+// ---- toast
+let tt; SEC.toast = (m, ms = 2600) => { const t = $("#toast"); t.innerHTML = m; t.style.display = "block"; clearTimeout(tt); tt = setTimeout(() => t.style.display = "none", ms); };
+// ---- download a file (stand-alone friendly: no server)
+SEC.save = (blob, name) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
+SEC.size = b => b < 1024 ? b + " B" : b < 1048576 ? (b / 1024).toFixed(0) + " KB" : (b / 1048576).toFixed(1) + " MB";
+SEC.esc = esc;
+
+// ---- history: each tab hands over snapshot()/restore(); every change is one step you can go back to
+const H = {};                                                     // tab -> {steps:[{label,state,pin}], at}
+SEC.hist = {
+  start(tab, label, state) { H[tab] = {steps: [{label, state}], at: 0}; drawHist(); },
+  push(tab, label, state) { const h = H[tab]; if (!h) return SEC.hist.start(tab, label, state);
+    h.steps.length = h.at + 1; h.steps.push({label, state}); if (h.steps.length > 150) h.steps.splice(1, 1); h.at = h.steps.length - 1; drawHist(); },
+  go(tab, i) { const h = H[tab]; if (!h || i < 0 || i >= h.steps.length || i === h.at) return; h.at = i; SEC.tools[tab]?.restore?.(h.steps[i].state); drawHist(); },
+  undo() { const h = H[SEC.cur]; if (h && h.at > 0) { SEC.hist.go(SEC.cur, h.at - 1); SEC.toast("Undone: " + esc(h.steps[h.at + 1].label)); } },
+  redo() { const h = H[SEC.cur]; if (h && h.at < h.steps.length - 1) { SEC.hist.go(SEC.cur, h.at + 1); SEC.toast("Redone: " + esc(h.steps[h.at].label)); } },
+};
+function drawHist() {
+  const h = H[SEC.cur];
+  $("#hsteps").innerHTML = !h ? `<span class="dim">Nothing yet: every change shows up here, and you can click any step to go back to it.</span>` :
+    h.steps.map((s, i) => `<button class="st${i === h.at ? " now" : i > h.at ? " after" : ""}${s.pin ? " pin" : ""}" data-i="${i}" title="${esc(s.pin || s.label)}">${s.pin ? "📌 " + esc(s.pin) : esc(s.label)}</button>`).join("");
+  $("#b-undo").disabled = !h || h.at === 0; $("#b-redo").disabled = !h || h.at >= h.steps.length - 1;
+  $("#hsteps .now")?.scrollIntoView({block: "nearest", inline: "nearest"});
+}
+$("#hsteps").onclick = e => { const b = e.target.closest("[data-i]"); if (b) SEC.hist.go(SEC.cur, +b.dataset.i); };
+$("#hpin").onclick = () => { const h = H[SEC.cur]; if (!h) return SEC.toast("Make a change first."); const n = prompt("Name this point (for example: before signing):", h.steps[h.at].pin || ""); if (n) { h.steps[h.at].pin = n.trim(); drawHist(); } };
+$("#b-undo").onclick = SEC.hist.undo; $("#b-redo").onclick = SEC.hist.redo;
+
+// ---- commands: a tab registers them; the top ones sit on the bar (as tiles), all of them are in Ctrl+K
+SEC.commands = (tab, list) => { SEC.cmds = SEC.cmds.filter(c => c.tab !== tab).concat(list.map(c => ({...c, tab}))); if (SEC.cur === tab) drawBar(); };
+SEC.run = id => { const c = SEC.cmds.find(c => c.id === id); if (c) c.run(); };
+SEC.mark = (id, on) => document.querySelectorAll(`.cb[data-cmd="${id}"]`).forEach(b => b.classList.toggle("on", !!on));
+function drawBar() {
+  const top = SEC.cmds.filter(c => c.tab === SEC.cur && c.top);
+  $("#cmdbar").innerHTML = top.map(c => (c.sepBefore ? `<span class="sep"></span>` : "") + `<button class="cb" data-cmd="${c.id}" data-tile="${c.id}" title="${esc(c.label)}${c.keys ? " (" + c.keys + ")" : ""}">${c.icon || ""}${c.short === "" ? "" : " " + esc(c.short || c.label)}</button>`).join("");
+  $("#tabtools").innerHTML = ""; SEC.tools[SEC.cur]?.toolbar?.($("#tabtools"));
+  startTiles();
+}
+$("#cmdbar").onclick = e => { const b = e.target.closest("[data-cmd]"); if (b) SEC.run(b.dataset.cmd); };
+
+// Ctrl+K: every command, found by any word in it
+let kSel = 0, kList = [];
+function kOpen() { $("#kpal").classList.add("on"); $("#kin").value = ""; kDraw(); $("#kin").focus(); setTimeout(() => $("#kin").focus(), 30); }
+function kClose() { $("#kpal").classList.remove("on"); }
+function kDraw() {
+  const q = $("#kin").value.toLowerCase().split(/\s+/).filter(Boolean);
+  kList = SEC.cmds.filter(c => c.tab === SEC.cur || c.tab === "*").filter(c => q.every(w => (c.label + " " + (c.words || "")).toLowerCase().includes(w)));
+  kSel = Math.min(kSel, Math.max(0, kList.length - 1));
+  $("#klist").innerHTML = kList.map((c, i) => `<div class="${i === kSel ? "on" : ""}" data-i="${i}">${c.icon || "•"} ${esc(c.label)}${c.keys ? `<kbd>${c.keys}</kbd>` : ""}</div>`).join("") || `<div class="dim">Nothing by that name yet.</div>`;
+}
+$("#kin").oninput = () => { kSel = 0; kDraw(); };
+$("#kin").onkeydown = e => {
+  if (e.key === "ArrowDown") { kSel = Math.min(kSel + 1, kList.length - 1); kDraw(); e.preventDefault(); }
+  else if (e.key === "ArrowUp") { kSel = Math.max(kSel - 1, 0); kDraw(); e.preventDefault(); }
+  else if (e.key === "Enter") { const c = kList[kSel]; kClose(); c?.run(); }
+  else if (e.key === "Escape") kClose(); };
+$("#klist").onclick = e => { const d = e.target.closest("[data-i]"); if (d) { const c = kList[+d.dataset.i]; kClose(); c?.run(); } };
+$("#kpal").onclick = e => { if (e.target.id === "kpal") kClose(); };
+$("#kbtn").onclick = kOpen;
+const typing = e => e.target.closest?.("input,textarea,select,[contenteditable=true]");
+document.addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === "k") { e.preventDefault(); kOpen(); return; }
+  if (typing(e)) return;
+  if ((e.ctrlKey || e.metaKey) && k === "z" && !e.shiftKey) { e.preventDefault(); SEC.hist.undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && (k === "y" || (k === "z" && e.shiftKey))) { e.preventDefault(); SEC.hist.redo(); return; }
+  SEC.tools[SEC.cur]?.key?.(e);
+});
+
+// ---- tabs
+function drawTabs() {
+  $("#tabs").innerHTML = TABS.map(t => `<button data-tab="${t.id}" data-tile="tab-${t.id}" class="${t.id === SEC.cur ? "on" : ""}${t.ready ? "" : " soon"}" title="${t.ready ? esc(t.name) : esc(t.name) + ": coming " + esc(t.when)}">${t.icon} ${esc(t.name)}</button>`).join("");
+}
+$("#tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (b) show(b.dataset.tab); };
+function show(id) {
+  const t = TABS.find(x => x.id === id) || TABS[0]; SEC.cur = t.id;
+  try { localStorage.setItem("dpd.secretary.tab", t.id); } catch {}
+  if (!panes[t.id]) {
+    const p = panes[t.id] = document.createElement("div"); p.className = "tabpane"; p.id = "pane-" + t.id; $("#main").appendChild(p);
+    if (t.frame) p.innerHTML = `<iframe class="full" src="${t.frame}"></iframe>`;
+    else if (!t.ready) { p.classList.add("soonpane"); p.innerHTML = `<div class="card"><h2>${t.icon} ${esc(t.name)}</h2><div class="dim">Coming ${esc(t.when)}. What it will do:</div><ul>${t.what.map(w => `<li>${esc(w)}</li>`).join("")}</ul></div>`; }
+    else SEC.tools[t.id]?.mount?.(p);
+  }
+  Object.entries(panes).forEach(([k, p]) => p.classList.toggle("on", k === t.id));
+  drawTabs(); drawBar(); drawHist();
+}
+SEC.ready = (id, tool) => { SEC.tools[id] = tool; if (SEC.cur === id && !panes[id]?.childElementCount) { panes[id]?.remove(); delete panes[id]; show(id); } };
+
+// ---- tiles: the tabs and the command bar can be rearranged (✥), like every DPD page
+let tilesOn = false;
+function startTiles() {
+  const go = () => { window.dpdTiles?.start({key: () => "dpd.tiles.secretary." + SEC.cur, boxes: () => [["tabs", $("#tabs")], ["cmds", $("#cmdbar")]],
+    tiles: box => [...box.children].filter(x => x.dataset.tile), pick: t => t?.closest?.("[data-tile]") || null, tileId: x => x.dataset.tile, canStack: () => true, control: () => $("#tilectl")}); };
+  if (window.dpdTiles) go(); else if (!tilesOn) { tilesOn = true; const s = document.createElement("script"); s.src = "dpd_tiles.jslib"; s.onload = go; document.head.appendChild(s); }
+}
+
+let first = "brief"; try { first = localStorage.getItem("dpd.secretary.tab") || "brief"; } catch {}
+SEC.start = () => show(first);
+})();
+</script>
+<script type="module" src="secretary_pdf.mjs?v=4"></script>
+<script type="module" src="secretary_docs.mjs?v=4"></script>
+<script type="module" src="secretary_slides.mjs?v=4"></script>
+<script type="module" src="secretary_sheets.mjs?v=7"></script>
+<script type="module" src="secretary_brief.mjs?v=2"></script>
+<script type="module" src="secretary_money.mjs?v=6"></script>
+<script type="module" src="secretary_base.mjs?v=1"></script>
+<script type="module" src="secretary_payroll.mjs?v=1"></script>
+<script type="module" src="secretary_tax.mjs?v=1"></script>
+<script type="module" src="secretary_apps.mjs?v=7"></script>
+<script>addEventListener("load", () => window.SEC.start());</script>
+</body>
+</html>
